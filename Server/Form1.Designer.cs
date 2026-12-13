@@ -42,6 +42,8 @@ partial class Form1
         lblPassword = new Label();
         txtPassword = new TextBox();
         txtUsername = new TextBox();
+        lstClients = new ListBox();
+        label1 = new Label();
         SuspendLayout();
         // 
         // lbServerIP
@@ -112,7 +114,7 @@ partial class Form1
         // lblLogs
         // 
         lblLogs.AutoSize = true;
-        lblLogs.Location = new Point(21, 345);
+        lblLogs.Location = new Point(21, 515);
         lblLogs.Name = "lblLogs";
         lblLogs.Size = new Size(85, 20);
         lblLogs.TabIndex = 10;
@@ -122,7 +124,7 @@ partial class Form1
         // 
         txtLogs.BackColor = SystemColors.Window;
         txtLogs.ForeColor = Color.DimGray;
-        txtLogs.Location = new Point(21, 396);
+        txtLogs.Location = new Point(21, 562);
         txtLogs.Name = "txtLogs";
         txtLogs.ReadOnly = true;
         txtLogs.Size = new Size(666, 138);
@@ -153,6 +155,7 @@ partial class Form1
         txtPassword.Name = "txtPassword";
         txtPassword.Size = new Size(330, 27);
         txtPassword.TabIndex = 16;
+        txtPassword.UseSystemPasswordChar = true;
         // 
         // txtUsername
         // 
@@ -160,13 +163,31 @@ partial class Form1
         txtUsername.Name = "txtUsername";
         txtUsername.Size = new Size(330, 27);
         txtUsername.TabIndex = 15;
-        txtUsername.Text = "admin";
+        // 
+        // lstClients
+        // 
+        lstClients.FormattingEnabled = true;
+        lstClients.Location = new Point(21, 385);
+        lstClients.Name = "lstClients";
+        lstClients.Size = new Size(666, 104);
+        lstClients.TabIndex = 17;
+        // 
+        // label1
+        // 
+        label1.AutoSize = true;
+        label1.Location = new Point(21, 345);
+        label1.Name = "label1";
+        label1.Size = new Size(128, 20);
+        label1.TabIndex = 18;
+        label1.Text = "Connected Clients";
         // 
         // Form1
         // 
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(709, 563);
+        ClientSize = new Size(709, 731);
+        Controls.Add(label1);
+        Controls.Add(lstClients);
         Controls.Add(txtPassword);
         Controls.Add(txtUsername);
         Controls.Add(lblPassword);
@@ -197,13 +218,12 @@ partial class Form1
     private Button btnStart;
     private Button btnStop;
     private Label lblStatus;
-    private Label lblCommand;
-    private ComboBox cmbCommand;
-    private Button btnSend;
     private Label lblLogs;
     private RichTextBox txtLogs;
     private Label lblUsername;
     private Label lblPassword;
     private TextBox txtPassword;
     private TextBox txtUsername;
+    private ListBox lstClients;
+    private Label label1;
 }

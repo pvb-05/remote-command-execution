@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -7,43 +8,82 @@ namespace Server
 {
     public class TcpServer
     {
-        private TcpListener listener;
-        private Authentication auth;
-        private Action<string> log;
+        private readonly string ip;
+        private readonly int port;
+        private readonly TcpListener listener;
+        private readonly Authentication auth;
+        private readonly Action<string> log;
+        private readonly Action<string>? onStartFailed;
+        private readonly Action<List<string>>? onClientsChanged;
         private volatile bool isRunning = false;
 
-        private List<TcpClient> clients = new List<TcpClient>();
+        private readonly List<TcpClient> clients = new List<TcpClient>();
 
-        public TcpServer(string ip, int port, string password, Action<string> log)
+        public TcpServer(
+            string ip,
+            int port,
+            string username,
+            string password,
+            Action<string> log,
+            Action<string>? onStartFailed = null,
+            Action<List<string>>? onClientsChanged = null)
         {
-            // 192.168.100.90
-            listener = new TcpListener(IPAddress.Parse(ip), port);
-            auth = new Authentication(password);
+            this.ip = ip;
+            this.port = port;
+            this.listener = new TcpListener(IPAddress.Parse(ip), port);
+            this.auth = new Authentication(username, password);
             this.log = log;
+            this.onStartFailed = onStartFailed;
+            this.onClientsChanged = onClientsChanged;
         }
 
-        // Khởi động Server
+        private void NotifyClientsChanged()
+        {
+            if (onClientsChanged == null) return;
+
+            List<string> endpoints;
+            lock (clients)
+            {
+                endpoints = new List<string>();
+                foreach (var c in clients)
+                {
+                    endpoints.Add(c.Client.RemoteEndPoint?.ToString() ?? "Unknown");
+                }
+            }
+            onClientsChanged(endpoints);
+        }
+
         public void Start()
         {
             try
             {
                 listener.Start();
                 isRunning = true;
-                log("Server đang chạy tại 127.0.0.1:5000");
+                log($"Server đang chạy tại {ip}:{port}");
+            }
+            catch (Exception ex)
+            {
+                isRunning = false;
+                log("Không thể khởi động Server: " + ex.Message);
+                onStartFailed?.Invoke(ex.Message);
+                return;
+            }
 
+            try
+            {
                 while (isRunning)
                 {
                     TcpClient client = listener.AcceptTcpClient();
 
-                    // Lưu Client vừa kết nối
                     lock (clients) { clients.Add(client); }
+                    NotifyClientsChanged();
 
-                    Thread thread = new Thread(() => {
+                    Thread thread = new Thread(() =>
+                    {
                         ClientHandler.Handle(client, log, auth);
 
-                        // Xóa client khi ngắt kết nối
                         lock (clients) { clients.Remove(client); }
-
+                        NotifyClientsChanged();
                     });
 
                     thread.IsBackground = true;
@@ -61,23 +101,21 @@ namespace Server
             }
         }
 
-        // Dừng Server
         public void Stop()
         {
             isRunning = false;
             listener.Stop();
 
-            // Ngắt tất cả Client đang kết nối
             lock (clients)
             {
                 foreach (TcpClient client in clients)
                 {
                     client.Close();
                 }
-
                 clients.Clear();
             }
 
+            NotifyClientsChanged();
             log("Server đã dừng hoạt động");
         }
     }

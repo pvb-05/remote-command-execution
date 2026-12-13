@@ -15,27 +15,22 @@ public partial class Form1 : Form
 
     private void btnStart_Click(object sender, EventArgs e)
     {
-        //Start
         try
         {
-            // Máy Bắc IPV4: 26.206.95.190
-            string ip = txtServerIP.Text;
-            int port = int.Parse(txtPort.Text);
+            string ip = txtServerIP.Text.Trim();
+            int port = int.Parse(txtPort.Text.Trim());
+            string username = txtUsername.Text.Trim();
             string password = txtPassword.Text;
 
-            if (password == "")
+            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
-                MessageBox.Show("Vui lòng nhập mật khẩu Server!");
+                MessageBox.Show("Vui lòng nhập Username và Password Server!");
                 return;
             }
 
-            server = new TcpServer(ip, port, password, AddLog);
+            server = new TcpServer(ip, port, username, password, AddLog, OnStartFailed, UpdateClientList);
 
-            Thread thread = new Thread(() =>
-            {
-                server.Start();
-            });
-
+            Thread thread = new Thread(() => server.Start());
             thread.IsBackground = true;
             thread.Start();
 
@@ -47,7 +42,7 @@ public partial class Form1 : Form
         }
         catch (Exception ex)
         {
-            server.Stop();
+            server?.Stop();
             MessageBox.Show("Lỗi: " + ex.Message);
         }
     }
@@ -77,4 +72,36 @@ public partial class Form1 : Form
         txtLogs.AppendText(
             "[" + time + "] " + message + Environment.NewLine);
     }
+
+    private void OnStartFailed(string error)
+    {
+        if (InvokeRequired)
+        {
+            Invoke(new Action(() => OnStartFailed(error)));
+            return;
+        }
+
+        lblStatus.Text = "⬤ Server chưa hoạt động";
+        lblStatus.ForeColor = Color.DimGray;
+        btnStart.Enabled = true;
+        btnStop.Enabled = false;
+        MessageBox.Show("Không thể khởi động Server: " + error);
+    }
+
+    private void UpdateClientList(List<string> endpoints)
+    {
+        // Nếu bạn có thêm ListBox tên lstClients trên form thì bỏ comment đoạn dưới:
+        if (lstClients.InvokeRequired)
+        {
+            lstClients.Invoke(new Action(() => UpdateClientList(endpoints)));
+            return;
+        }
+        lstClients.Items.Clear();
+        foreach (var ep in endpoints)
+        {
+            lstClients.Items.Add(ep);
+        }
+    }
 }
+
+

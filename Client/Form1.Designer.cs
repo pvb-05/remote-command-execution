@@ -125,7 +125,7 @@ partial class Form1
         // 
         cmbCommand.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbCommand.FormattingEnabled = true;
-        cmbCommand.Items.AddRange(new object[] { "hostname", "dir", "ipconfig" });
+        cmbCommand.Items.AddRange(new object[] { "hostname", "dir", "ipconfig", "whoami", "sysinfo", "tasklist", "time" });
         cmbCommand.Location = new Point(21, 354);
         cmbCommand.Name = "cmbCommand";
         cmbCommand.Size = new Size(666, 28);
@@ -168,6 +168,7 @@ partial class Form1
         txtPassword.Name = "txtPassword";
         txtPassword.Size = new Size(330, 27);
         txtPassword.TabIndex = 16;
+        txtPassword.UseSystemPasswordChar = true;
         // 
         // lblPassword
         // 
@@ -184,7 +185,6 @@ partial class Form1
         txtUsername.Name = "txtUsername";
         txtUsername.Size = new Size(330, 27);
         txtUsername.TabIndex = 14;
-        txtUsername.Text = "admin";
         // 
         // lblUsername
         // 

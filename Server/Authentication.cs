@@ -6,11 +6,12 @@ namespace Server
 {
     public class Authentication
     {
-        private string username = "admin";
+        private string username;
         private string password;
 
-        public Authentication(string password)
+        public Authentication(string username, string password)
         {
+            this.username = username;
             this.password = password;
         }
 

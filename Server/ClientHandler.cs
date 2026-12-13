@@ -16,6 +16,8 @@ namespace Server
             //Console.WriteLine("Thread " + threadId + " bắt đầu xử lý Client.");
 
             bool isAuthenticated = false;
+            int failedAttempts = 0;
+            const int MaxFailedAttempts = 3;
 
             try
             {
@@ -63,13 +65,24 @@ namespace Server
                             if (result)
                             {
                                 isAuthenticated = true;
+                                failedAttempts = 0;
                                 response.Output = "Đăng nhập thành công";
                                 log("Thread " + threadId + ": Đăng nhập thành công");
                             }
                             else
                             {
                                 isAuthenticated = false;
-                                response.Output = "Sai tài khoản hoặc mật khẩu";
+                                failedAttempts++;
+
+                                if (failedAttempts >= MaxFailedAttempts)
+                                {
+                                    response.Output = "Sai tài khoản hoặc mật khẩu quá 3 lần. Ngắt kết nối!";
+                                    log("Thread " + threadId + ": Đăng nhập sai quá 3 lần -> Ngắt kết nối");
+                                    writer.WriteLine(JsonSerializer.Serialize(response));
+                                    break;
+                                }
+
+                                response.Output = $"Sai tài khoản hoặc mật khẩu (còn {MaxFailedAttempts - failedAttempts} lần thử)";
                                 log("Thread " + threadId + ": Đăng nhập thất bại");
                             }
                         }
@@ -86,9 +99,7 @@ namespace Server
                             {
                                 string command = request.Command;
 
-                                if (command == "hostname" ||
-                                    command == "dir" ||
-                                    command == "ipconfig")
+                                if (Command.IsSupported(command))
                                 {
                                     response.Type = "RESULT";
                                     response.Output = Command.Execute(command);

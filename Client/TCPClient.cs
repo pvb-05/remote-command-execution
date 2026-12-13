@@ -12,6 +12,25 @@ namespace Client
         private StreamReader reader;
         private StreamWriter writer;
 
+        public bool IsConnected
+        {
+            get
+            {
+                try
+                {
+                    if (client == null || client.Client == null || !client.Connected)
+                        return false;
+
+                    // Kiểm tra xem Server đã đóng kết nối (FIN) chưa
+                    return !(client.Client.Poll(0, SelectMode.SelectRead) && client.Client.Available == 0);
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
+
         public void Connect(string ip, int port)
         {
             client = new TcpClient();

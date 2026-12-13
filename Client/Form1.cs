@@ -9,9 +9,37 @@ public partial class Form1 : Form
 {
     TCPClient client = new TCPClient();
 
+    // Kiểm tra trạng thái kết nối
+    private System.Windows.Forms.Timer connectionTimer = new System.Windows.Forms.Timer();
+
     public Form1()
     {
         InitializeComponent();
+        cmbCommand.SelectedIndex = 0;
+
+        connectionTimer.Interval = 1000; // Kiểm tra mỗi 1 giây
+        connectionTimer.Tick += ConnectionTimer_Tick;
+    }
+
+    private void ConnectionTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!client.IsConnected)
+        {
+            connectionTimer.Stop();
+            ResetDisconnectedUI();
+            MessageBox.Show("Server đã ngắt kết nối!");
+        }
+    }
+
+    private void ResetDisconnectedUI()
+    {
+        client.Disconnect();
+        lblStatus.Text = "⬤ Chưa kết nối";
+        lblStatus.ForeColor = Color.Gray;
+
+        btnConnect.Enabled = true;
+        btnDisconnect.Enabled = false;
+        btnSend.Enabled = false;
     }
 
     private void btnConnect_Click(object sender, EventArgs e)
@@ -46,6 +74,8 @@ public partial class Form1 : Form
                 btnDisconnect.Enabled = true;
                 btnSend.Enabled = true;
 
+                connectionTimer.Start();
+
                 MessageBox.Show("Đăng nhập thành công!");
             }
             else
@@ -64,14 +94,8 @@ public partial class Form1 : Form
 
     private void btnDisconnect_Click(object sender, EventArgs e)
     {
-        // Disconnect
-        client.Disconnect();
-        lblStatus.Text = "⬤ Chưa kết nối";
-        lblStatus.ForeColor = Color.Gray;
-
-        btnConnect.Enabled = true;
-        btnDisconnect.Enabled = false;
-        btnSend.Enabled = false;
+        connectionTimer.Stop();
+        ResetDisconnectedUI();
 
         txtPassword.Clear();
     }
@@ -91,14 +115,8 @@ public partial class Form1 : Form
         {
             MessageBox.Show("Lỗi: " + ex.Message);
 
-            lblStatus.Text = "⬤ Chưa kết nối";
-            lblStatus.ForeColor = Color.Gray;
-
-            btnConnect.Enabled = true;
-            btnDisconnect.Enabled = false;
-            btnSend.Enabled = false;
-
-            client.Disconnect();
+            connectionTimer.Stop();
+            ResetDisconnectedUI();
         }
     }
 }
