@@ -1,19 +1,17 @@
-using System;
-using System.IO;
 using System.Net.Sockets;
 using System.Text.Json;
-using System.Threading;
 using Message = Shared.Message;
 
 namespace Server
 {
+    // Lớp xử lý giao tiếp JSON, xác thực và thực thi lệnh cho một Client
     public class ClientHandler
     {
+        // Vòng lặp chính tiếp nhận và phản hồi thông điệp của một Client
         public static void Handle(TcpClient client, Action<string> log, Authentication auth)
         {
             int threadId = Thread.CurrentThread.ManagedThreadId;
             log("Thread " + threadId + " bắt đầu xử lý Client.");
-            //Console.WriteLine("Thread " + threadId + " bắt đầu xử lý Client.");
 
             bool isAuthenticated = false;
             int failedAttempts = 0;
@@ -21,8 +19,9 @@ namespace Server
 
             try
             {
+                // Mở luồng đọc/ghi dữ liệu JSON theo từng dòng
                 NetworkStream stream = client.GetStream();
-                stream.ReadTimeout = 300000; //(ms)
+                stream.ReadTimeout = 300000;
 
                 StreamReader reader = new StreamReader(stream);
                 StreamWriter writer = new StreamWriter(stream);
@@ -40,13 +39,12 @@ namespace Server
                     }
 
                     log("Client tại Thread " + threadId + " gửi: " + data);
-                    // Console.WriteLine("Client tại Thread" + threadId + " gửi: " + data);
 
                     Message response = new Message();
 
                     try
                     {
-                        // Chuyển JSON thành đối tượng Message
+                        // Giải mã chuỗi JSON thành đối tượng Message
                         Message request = JsonSerializer.Deserialize<Message>(data);
 
                         if (request == null)
@@ -57,6 +55,7 @@ namespace Server
                         }
                         else if (request.Type == "LOGIN")
                         {
+                            // Xử lý yêu cầu đăng nhập và giới hạn tối đa 3 lần sai
                             bool result = auth.Login(request.Username, request.Password);
 
                             response.Type = "LOGIN_RESULT";
@@ -88,6 +87,7 @@ namespace Server
                         }
                         else if (request.Type == "COMMAND")
                         {
+                            // Chỉ cho phép thực thi lệnh sau khi đã đăng nhập
                             if (!isAuthenticated)
                             {
                                 response.Type = "RESULT";
@@ -99,6 +99,7 @@ namespace Server
                             {
                                 string command = request.Command;
 
+                                // Kiểm tra lệnh có thuộc whitelist trước khi thực thi
                                 if (Command.IsSupported(command))
                                 {
                                     response.Type = "RESULT";
@@ -119,7 +120,7 @@ namespace Server
                             response.Type = "RESULT";
                             response.Success = false;
                             response.Output = "Loại yêu cầu không hợp lệ";
-                        } 
+                        }
                     }
                     catch (JsonException)
                     {
@@ -128,23 +129,20 @@ namespace Server
                         response.Output = "JSON không hợp lệ";
                     }
 
-                    // Chuyển kết quả thành JSON
+                    // Tuần tự hóa kết quả thành JSON và gửi về Client
                     string json = JsonSerializer.Serialize(response);
-
-                    // Gửi kết quả về Client
                     writer.WriteLine(json);
                 }
             }
             catch (Exception ex)
             {
                 log("Lỗi Thread " + threadId + ": " + ex.Message);
-                // Console.WriteLine("Lỗi: " + ex.Message);
             }
             finally
             {
+                // Đóng kết nối và giải phóng phiên làm việc của Client
                 client.Close();
                 log("Client tại Thread " + threadId + " đã ngắt kết nối");
-                //Console.WriteLine("Client đã ngắt kết nối");
             }
         }
     }

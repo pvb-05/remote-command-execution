@@ -1,5 +1,6 @@
 namespace Shared
 {
+    // Cấu trúc thông điệp JSON dùng chung giữa Client và Server
     public class Message
     {
         public string Type { get; set; } = "";

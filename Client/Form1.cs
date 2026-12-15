@@ -1,17 +1,15 @@
-using System.Data.Common;
-using System.Net.Sockets;
-using System.Text.Json;
 using Message = Shared.Message;
 
 namespace Client;
 
 public partial class Form1 : Form
 {
-    TCPClient client = new TCPClient();
+    private TCPClient client = new TCPClient();
 
-    // Kiểm tra trạng thái kết nối
+    // Timer kiểm tra trạng thái kết nối định kỳ
     private System.Windows.Forms.Timer connectionTimer = new System.Windows.Forms.Timer();
 
+    // Khởi tạo giao diện Client và cấu hình lệnh mặc định
     public Form1()
     {
         InitializeComponent();
@@ -21,30 +19,9 @@ public partial class Form1 : Form
         connectionTimer.Tick += ConnectionTimer_Tick;
     }
 
-    private void ConnectionTimer_Tick(object? sender, EventArgs e)
-    {
-        if (!client.IsConnected)
-        {
-            connectionTimer.Stop();
-            ResetDisconnectedUI();
-            MessageBox.Show("Server đã ngắt kết nối!");
-        }
-    }
-
-    private void ResetDisconnectedUI()
-    {
-        client.Disconnect();
-        lblStatus.Text = "⬤ Chưa kết nối";
-        lblStatus.ForeColor = Color.Gray;
-
-        btnConnect.Enabled = true;
-        btnDisconnect.Enabled = false;
-        btnSend.Enabled = false;
-    }
-
+    // Xử lý sự kiện nhấn nút Connect để kết nối TCP và đăng nhập
     private void btnConnect_Click(object sender, EventArgs e)
     {
-        //Connect
         try
         {
             string ip = txtServerIP.Text;
@@ -59,10 +36,13 @@ public partial class Form1 : Form
                 return;
             }
 
-            // Kết nối 
-            client.Connect(ip, port);
+            // Kết nối TCP nếu chưa có kết nối mở sẵn
+            if (!client.IsConnected)
+            {
+                client.Connect(ip, port);
+            }
 
-            // Đăng nhập
+            // Gửi yêu cầu đăng nhập đến Server
             Message response = client.Login(username, password);
 
             if (response.Success)
@@ -80,10 +60,8 @@ public partial class Form1 : Form
             }
             else
             {
-                client.Disconnect();
                 MessageBox.Show(response.Output);
             }
-
         }
         catch (Exception ex)
         {
@@ -92,6 +70,7 @@ public partial class Form1 : Form
         }
     }
 
+    // Xử lý sự kiện nhấn nút Disconnect để ngắt kết nối khỏi Server
     private void btnDisconnect_Click(object sender, EventArgs e)
     {
         connectionTimer.Stop();
@@ -100,12 +79,17 @@ public partial class Form1 : Form
         txtPassword.Clear();
     }
 
+    // Xử lý sự kiện nhấn nút Send Command để gửi lệnh và hiển thị kết quả
     private void btnSend_Click(object sender, EventArgs e)
     {
-        // Send Command
         try
         {
-            string command = cmbCommand.Text;
+            string command = cmbCommand.Text.Trim();
+            if (string.IsNullOrEmpty(command))
+            {
+                MessageBox.Show("Vui lòng chọn hoặc nhập lệnh!");
+                return;
+            }
 
             Message response = client.SendCommand(command);
 
@@ -118,5 +102,28 @@ public partial class Form1 : Form
             connectionTimer.Stop();
             ResetDisconnectedUI();
         }
+    }
+
+    // Phát hiện khi Server ngắt kết nối đột ngột để cập nhật giao diện
+    private void ConnectionTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!client.IsConnected)
+        {
+            connectionTimer.Stop();
+            ResetDisconnectedUI();
+            MessageBox.Show("Server đã ngắt kết nối!");
+        }
+    }
+
+    // Đưa giao diện Client về trạng thái chưa kết nối
+    private void ResetDisconnectedUI()
+    {
+        client.Disconnect();
+        lblStatus.Text = "⬤ Chưa kết nối";
+        lblStatus.ForeColor = Color.Gray;
+
+        btnConnect.Enabled = true;
+        btnDisconnect.Enabled = false;
+        btnSend.Enabled = false;
     }
 }

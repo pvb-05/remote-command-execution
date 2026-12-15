@@ -1,12 +1,8 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Text;
 
 namespace Server
 {
+    // Lớp quản lý danh sách lệnh cho phép (whitelist) và thực thi lệnh
     public class Command
     {
         private static readonly HashSet<string> SupportedCommands = new HashSet<string>
@@ -14,11 +10,13 @@ namespace Server
             "hostname", "dir", "ipconfig", "whoami", "sysinfo", "tasklist", "time"
         };
 
+        // Kiểm tra lệnh có nằm trong danh sách cho phép hay không
         public static bool IsSupported(string command)
         {
             return !string.IsNullOrWhiteSpace(command) && SupportedCommands.Contains(command);
         }
 
+        // Thực thi lệnh hợp lệ và trả về kết quả dạng chuỗi
         public static string Execute(string command)
         {
             switch (command)
@@ -52,6 +50,7 @@ namespace Server
                     return string.Join("\n", files.Select(Path.GetFileName));
 
                 case "ipconfig":
+                    // Gọi tiến trình ipconfig.exe và đọc luồng xuất chuẩn
                     ProcessStartInfo info = new ProcessStartInfo
                     {
                         FileName = Path.Combine(

@@ -1,11 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
-using System.Threading;
 
 namespace Server
 {
+    // Lớp quản lý kết nối TCP và tạo luồng riêng cho từng Client
     public class TcpServer
     {
         private readonly string ip;
@@ -19,6 +17,7 @@ namespace Server
 
         private readonly List<TcpClient> clients = new List<TcpClient>();
 
+        // Khởi tạo TCP Server với cấu hình mạng, tài khoản và các callback giao diện
         public TcpServer(
             string ip,
             int port,
@@ -37,22 +36,7 @@ namespace Server
             this.onClientsChanged = onClientsChanged;
         }
 
-        private void NotifyClientsChanged()
-        {
-            if (onClientsChanged == null) return;
-
-            List<string> endpoints;
-            lock (clients)
-            {
-                endpoints = new List<string>();
-                foreach (var c in clients)
-                {
-                    endpoints.Add(c.Client.RemoteEndPoint?.ToString() ?? "Unknown");
-                }
-            }
-            onClientsChanged(endpoints);
-        }
-
+        // Bắt đầu lắng nghe kết nối TCP và cấp phát Thread xử lý từng Client
         public void Start()
         {
             try
@@ -75,13 +59,16 @@ namespace Server
                 {
                     TcpClient client = listener.AcceptTcpClient();
 
+                    // Lưu Client mới vào danh sách được đồng bộ hóa
                     lock (clients) { clients.Add(client); }
                     NotifyClientsChanged();
 
+                    // Tạo luồng riêng xử lý độc lập cho Client vừa kết nối
                     Thread thread = new Thread(() =>
                     {
                         ClientHandler.Handle(client, log, auth);
 
+                        // Xóa Client khỏi danh sách khi kết thúc phiên
                         lock (clients) { clients.Remove(client); }
                         NotifyClientsChanged();
                     });
@@ -101,6 +88,7 @@ namespace Server
             }
         }
 
+        // Dừng Server và đóng toàn bộ kết nối Client hiện có
         public void Stop()
         {
             isRunning = false;
@@ -117,6 +105,23 @@ namespace Server
 
             NotifyClientsChanged();
             log("Server đã dừng hoạt động");
+        }
+
+        // Gửi danh sách địa chỉ IP:Port đang kết nối về giao diện Server
+        private void NotifyClientsChanged()
+        {
+            if (onClientsChanged == null) return;
+
+            List<string> endpoints;
+            lock (clients)
+            {
+                endpoints = new List<string>();
+                foreach (var c in clients)
+                {
+                    endpoints.Add(c.Client.RemoteEndPoint?.ToString() ?? "Unknown");
+                }
+            }
+            onClientsChanged(endpoints);
         }
     }
 }

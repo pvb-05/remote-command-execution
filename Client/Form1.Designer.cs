@@ -123,7 +123,6 @@ partial class Form1
         // 
         // cmbCommand
         // 
-        cmbCommand.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbCommand.FormattingEnabled = true;
         cmbCommand.Items.AddRange(new object[] { "hostname", "dir", "ipconfig", "whoami", "sysinfo", "tasklist", "time" });
         cmbCommand.Location = new Point(21, 354);

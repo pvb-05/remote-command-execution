@@ -1,18 +1,16 @@
-using System.Data.Common;
-using System.Net.Sockets;
-using System.Text.Json;
-using Message = Shared.Message;
-
 namespace Server;
 
 public partial class Form1 : Form
 {
     private TcpServer server;
+
+    // Khởi tạo giao diện quản lý Server
     public Form1()
     {
         InitializeComponent();
     }
 
+    // Xử lý sự kiện nhấn nút Start để khởi động TCP Server
     private void btnStart_Click(object sender, EventArgs e)
     {
         try
@@ -30,6 +28,7 @@ public partial class Form1 : Form
 
             server = new TcpServer(ip, port, username, password, AddLog, OnStartFailed, UpdateClientList);
 
+            // Chạy vòng lặp lắng nghe trên luồng nền để không treo giao diện
             Thread thread = new Thread(() => server.Start());
             thread.IsBackground = true;
             thread.Start();
@@ -47,9 +46,9 @@ public partial class Form1 : Form
         }
     }
 
+    // Xử lý sự kiện nhấn nút Stop để dừng Server và ngắt các Client
     private void btnStop_Click(object sender, EventArgs e)
     {
-        // Stop
         server.Stop();
         lblStatus.Text = "⬤ Server chưa hoạt động";
         lblStatus.ForeColor = Color.DimGray;
@@ -58,9 +57,9 @@ public partial class Form1 : Form
         btnStop.Enabled = false;
     }
 
+    // Ghi log sự kiện kèm mốc thời gian lên giao diện một cách an toàn luồng
     private void AddLog(string message)
     {
-        // Logs
         if (txtLogs.InvokeRequired)
         {
             txtLogs.Invoke(new Action(() => AddLog(message)));
@@ -68,11 +67,10 @@ public partial class Form1 : Form
         }
 
         string time = DateTime.Now.ToString("HH:mm:ss");
-
-        txtLogs.AppendText(
-            "[" + time + "] " + message + Environment.NewLine);
+        txtLogs.AppendText("[" + time + "] " + message + Environment.NewLine);
     }
 
+    // Khôi phục giao diện khi Server khởi động thất bại
     private void OnStartFailed(string error)
     {
         if (InvokeRequired)
@@ -88,14 +86,15 @@ public partial class Form1 : Form
         MessageBox.Show("Không thể khởi động Server: " + error);
     }
 
+    // Cập nhật danh sách Client đang kết nối lên ListBox
     private void UpdateClientList(List<string> endpoints)
     {
-        // Nếu bạn có thêm ListBox tên lstClients trên form thì bỏ comment đoạn dưới:
         if (lstClients.InvokeRequired)
         {
             lstClients.Invoke(new Action(() => UpdateClientList(endpoints)));
             return;
         }
+
         lstClients.Items.Clear();
         foreach (var ep in endpoints)
         {
@@ -103,5 +102,3 @@ public partial class Form1 : Form
         }
     }
 }
-
-
