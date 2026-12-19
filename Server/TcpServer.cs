@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace Server
 {
-    // Lớp quản lý kết nối TCP và tạo luồng riêng cho từng Client
+    // Lớp quản lý kết nối TCP, duyệt kết nối và tạo luồng riêng cho từng Client
     public class TcpServer
     {
         private readonly string ip;
@@ -12,10 +12,29 @@ namespace Server
         private readonly Authentication auth;
         private readonly Action<string> log;
         private readonly Action<string>? onStartFailed;
-        private readonly Action<List<string>>? onClientsChanged;
+        private readonly Action<List<string>, List<string>>? onClientsChanged;
         private volatile bool isRunning = false;
 
-        private readonly List<TcpClient> clients = new List<TcpClient>();
+        private readonly object clientsLock = new object();
+        private readonly List<ClientSession> pendingClients = new List<ClientSession>();
+        private readonly List<ClientSession> connectedClients = new List<ClientSession>();
+
+        // Khởi tạo TCP Server đọc danh sách tài khoản trực tiếp từ users.json
+        public TcpServer(
+            string ip,
+            int port,
+            Action<string> log,
+            Action<string>? onStartFailed = null,
+            Action<List<string>, List<string>>? onClientsChanged = null)
+        {
+            this.ip = ip;
+            this.port = port;
+            this.listener = new TcpListener(IPAddress.Parse(ip), port);
+            this.auth = new Authentication();
+            this.log = log;
+            this.onStartFailed = onStartFailed;
+            this.onClientsChanged = onClientsChanged;
+        }
 
         // Khởi tạo TCP Server với cấu hình mạng, tài khoản và các callback giao diện
         public TcpServer(
@@ -25,15 +44,10 @@ namespace Server
             string password,
             Action<string> log,
             Action<string>? onStartFailed = null,
-            Action<List<string>>? onClientsChanged = null)
+            Action<List<string>, List<string>>? onClientsChanged = null)
+            : this(ip, port, log, onStartFailed, onClientsChanged)
         {
-            this.ip = ip;
-            this.port = port;
-            this.listener = new TcpListener(IPAddress.Parse(ip), port);
             this.auth = new Authentication(username, password);
-            this.log = log;
-            this.onStartFailed = onStartFailed;
-            this.onClientsChanged = onClientsChanged;
         }
 
         // Bắt đầu lắng nghe kết nối TCP và cấp phát Thread xử lý từng Client
@@ -58,22 +72,18 @@ namespace Server
                 while (isRunning)
                 {
                     TcpClient client = listener.AcceptTcpClient();
+                    ClientSession session = new ClientSession(client);
 
-                    // Lưu Client mới vào danh sách được đồng bộ hóa
-                    lock (clients) { clients.Add(client); }
+                    lock (clientsLock)
+                    {
+                        pendingClients.Add(session);
+                    }
                     NotifyClientsChanged();
 
-                    // Tạo luồng riêng xử lý độc lập cho Client vừa kết nối
-                    Thread thread = new Thread(() =>
+                    Thread thread = new Thread(() => HandleClientSession(session))
                     {
-                        ClientHandler.Handle(client, log, auth);
-
-                        // Xóa Client khỏi danh sách khi kết thúc phiên
-                        lock (clients) { clients.Remove(client); }
-                        NotifyClientsChanged();
-                    });
-
-                    thread.IsBackground = true;
+                        IsBackground = true
+                    };
                     thread.Start();
                 }
             }
@@ -88,40 +98,137 @@ namespace Server
             }
         }
 
-        // Dừng Server và đóng toàn bộ kết nối Client hiện có
+        // Chấp nhận một Client đang nằm trong danh sách Chờ duyệt
+        public void ApproveClient(string endpoint)
+        {
+            ResolvePendingClient(endpoint, true);
+        }
+
+        // Từ chối một Client đang nằm trong danh sách Chờ duyệt
+        public void RejectClient(string endpoint)
+        {
+            ResolvePendingClient(endpoint, false);
+        }
+
+        // Ngắt kết nối một Client đang ở trạng thái Đang kết nối
+        public void DisconnectClient(string endpoint)
+        {
+            lock (clientsLock)
+            {
+                foreach (ClientSession session in connectedClients)
+                {
+                    if (session.EndPoint == endpoint)
+                    {
+                        session.Client.Close();
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Dừng Server, giải phóng toàn bộ Client đang chờ/kết nối và xóa bộ đếm khóa tạm
         public void Stop()
         {
             isRunning = false;
             listener.Stop();
 
-            lock (clients)
+            lock (clientsLock)
             {
-                foreach (TcpClient client in clients)
+                foreach (ClientSession session in pendingClients)
                 {
-                    client.Close();
+                    session.IsApproved = false;
+                    SignalWaitEvent(session);
+                    session.Client.Close();
                 }
-                clients.Clear();
+                pendingClients.Clear();
+
+                foreach (ClientSession session in connectedClients)
+                {
+                    session.Client.Close();
+                }
+                connectedClients.Clear();
             }
 
+            auth.ClearRateLimits();
             NotifyClientsChanged();
             log("Server đã dừng hoạt động");
         }
 
-        // Gửi danh sách địa chỉ IP:Port đang kết nối về giao diện Server
+        // Chạy vòng xử lý một Client và dọn khỏi danh sách khi kết thúc phiên
+        private void HandleClientSession(ClientSession session)
+        {
+            ClientHandler.Handle(session, log, auth, NotifyClientsChanged);
+
+            lock (clientsLock)
+            {
+                pendingClients.Remove(session);
+                connectedClients.Remove(session);
+            }
+            NotifyClientsChanged();
+        }
+
+        // Xử lý chung cho thao tác Chấp nhận hoặc Từ chối Client đang chờ duyệt
+        private void ResolvePendingClient(string endpoint, bool approved)
+        {
+            lock (clientsLock)
+            {
+                ClientSession? target = null;
+                foreach (ClientSession session in pendingClients)
+                {
+                    if (session.EndPoint == endpoint)
+                    {
+                        target = session;
+                        break;
+                    }
+                }
+
+                if (target != null)
+                {
+                    pendingClients.Remove(target);
+                    if (approved)
+                    {
+                        connectedClients.Add(target);
+                    }
+                    target.IsApproved = approved;
+                    SignalWaitEvent(target);
+                }
+            }
+            NotifyClientsChanged();
+        }
+
+        // Đánh thức luồng đang chờ duyệt một cách an toàn
+        private static void SignalWaitEvent(ClientSession session)
+        {
+            try
+            {
+                session.WaitEvent.Set();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
+        // Gửi 2 danh sách Chờ duyệt và Đang kết nối về giao diện Server
         private void NotifyClientsChanged()
         {
             if (onClientsChanged == null) return;
 
-            List<string> endpoints;
-            lock (clients)
+            List<string> pending = new List<string>();
+            List<string> connected = new List<string>();
+
+            lock (clientsLock)
             {
-                endpoints = new List<string>();
-                foreach (var c in clients)
+                foreach (ClientSession c in pendingClients)
                 {
-                    endpoints.Add(c.Client.RemoteEndPoint?.ToString() ?? "Unknown");
+                    pending.Add(c.EndPoint);
+                }
+                foreach (ClientSession c in connectedClients)
+                {
+                    connected.Add(c.DisplayText);
                 }
             }
-            onClientsChanged(endpoints);
+
+            onClientsChanged(pending, connected);
         }
     }
 }

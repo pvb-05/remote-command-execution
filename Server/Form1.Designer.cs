@@ -2,15 +2,8 @@
 
 partial class Form1
 {
-    /// <summary>
-    ///  Required designer variable.
-    /// </summary>
     private System.ComponentModel.IContainer components = null;
 
-    /// <summary>
-    ///  Clean up any resources being used.
-    /// </summary>
-    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing && (components != null))
@@ -22,13 +15,12 @@ partial class Form1
 
     #region Windows Form Designer generated code
 
-    /// <summary>
-    ///  Required method for Designer support - do not modify
-    ///  the contents of this method with the code editor.
-    /// </summary>
     private void InitializeComponent()
     {
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
+        pnlTopBar = new Panel();
+        lblAdminSession = new Label();
+        btnLogout = new Button();
         lbServerIP = new Label();
         txtServerIP = new TextBox();
         lblPort = new Label();
@@ -36,164 +28,207 @@ partial class Form1
         btnStart = new Button();
         btnStop = new Button();
         lblStatus = new Label();
+        lblPending = new Label();
+        lstPendingClients = new ListBox();
+        btnApprove = new Button();
+        btnReject = new Button();
+        lblConnected = new Label();
+        lstConnectedClients = new ListBox();
+        btnDisconnectClient = new Button();
         lblLogs = new Label();
         txtLogs = new RichTextBox();
-        lblUsername = new Label();
-        lblPassword = new Label();
-        txtPassword = new TextBox();
-        txtUsername = new TextBox();
-        lstClients = new ListBox();
-        label1 = new Label();
+        pnlTopBar.SuspendLayout();
         SuspendLayout();
-        // 
+
+        // pnlTopBar
+        pnlTopBar.BackColor = Color.WhiteSmoke;
+        pnlTopBar.Controls.Add(btnLogout);
+        pnlTopBar.Controls.Add(lblAdminSession);
+        pnlTopBar.Location = new Point(0, 0);
+        pnlTopBar.Name = "pnlTopBar";
+        pnlTopBar.Size = new Size(800, 42);
+
+        // lblAdminSession
+        lblAdminSession.AutoSize = true;
+        lblAdminSession.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        lblAdminSession.ForeColor = Color.FromArgb(22, 101, 52);
+        lblAdminSession.Location = new Point(20, 11);
+        lblAdminSession.Name = "lblAdminSession";
+        lblAdminSession.Size = new Size(320, 21);
+        lblAdminSession.Text = "Tài khoản: admin (Quản trị viên) | Đã xác thực";
+
+        // btnLogout
+        btnLogout.Location = new Point(680, 7);
+        btnLogout.Name = "btnLogout";
+        btnLogout.Size = new Size(100, 28);
+        btnLogout.TabIndex = 0;
+        btnLogout.Text = "Đăng xuất";
+        btnLogout.UseVisualStyleBackColor = true;
+        btnLogout.Click += btnLogout_Click;
+
         // lbServerIP
-        // 
         lbServerIP.AutoSize = true;
-        lbServerIP.Location = new Point(21, 26);
+        lbServerIP.Location = new Point(20, 56);
         lbServerIP.Name = "lbServerIP";
         lbServerIP.Size = new Size(66, 20);
-        lbServerIP.TabIndex = 0;
         lbServerIP.Text = "Server IP";
-        // 
+
         // txtServerIP
-        // 
-        txtServerIP.Location = new Point(21, 65);
+        txtServerIP.Location = new Point(20, 82);
         txtServerIP.Name = "txtServerIP";
-        txtServerIP.Size = new Size(330, 27);
+        txtServerIP.Size = new Size(370, 27);
         txtServerIP.TabIndex = 1;
         txtServerIP.Text = "127.0.0.1";
-        // 
+
         // lblPort
-        // 
         lblPort.AutoSize = true;
-        lblPort.Location = new Point(357, 26);
+        lblPort.Location = new Point(410, 56);
         lblPort.Name = "lblPort";
         lblPort.Size = new Size(35, 20);
-        lblPort.TabIndex = 2;
         lblPort.Text = "Port";
-        // 
+
         // txtPort
-        // 
-        txtPort.Location = new Point(357, 65);
+        txtPort.Location = new Point(410, 82);
         txtPort.Name = "txtPort";
-        txtPort.Size = new Size(330, 27);
-        txtPort.TabIndex = 3;
+        txtPort.Size = new Size(370, 27);
+        txtPort.TabIndex = 2;
         txtPort.Text = "5000";
-        // 
+
         // btnStart
-        // 
-        btnStart.Location = new Point(21, 216);
+        btnStart.BackColor = Color.FromArgb(34, 139, 87);
+        btnStart.FlatAppearance.BorderSize = 0;
+        btnStart.FlatStyle = FlatStyle.Flat;
+        btnStart.ForeColor = Color.White;
+        btnStart.Location = new Point(20, 124);
         btnStart.Name = "btnStart";
-        btnStart.Size = new Size(330, 40);
-        btnStart.TabIndex = 4;
+        btnStart.Size = new Size(370, 38);
+        btnStart.TabIndex = 3;
         btnStart.Text = "Start";
-        btnStart.UseVisualStyleBackColor = true;
+        btnStart.UseVisualStyleBackColor = false;
         btnStart.Click += btnStart_Click;
-        // 
+
         // btnStop
-        // 
+        btnStop.BackColor = Color.FromArgb(220, 68, 55);
         btnStop.Enabled = false;
-        btnStop.Location = new Point(357, 216);
+        btnStop.FlatAppearance.BorderSize = 0;
+        btnStop.FlatStyle = FlatStyle.Flat;
+        btnStop.ForeColor = Color.White;
+        btnStop.Location = new Point(410, 124);
         btnStop.Name = "btnStop";
-        btnStop.Size = new Size(330, 40);
-        btnStop.TabIndex = 5;
+        btnStop.Size = new Size(370, 38);
+        btnStop.TabIndex = 4;
         btnStop.Text = "Stop";
-        btnStop.UseVisualStyleBackColor = true;
+        btnStop.UseVisualStyleBackColor = false;
         btnStop.Click += btnStop_Click;
-        // 
+
         // lblStatus
-        // 
         lblStatus.AutoSize = true;
         lblStatus.ForeColor = Color.DimGray;
-        lblStatus.Location = new Point(21, 287);
+        lblStatus.Location = new Point(20, 174);
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(176, 20);
-        lblStatus.TabIndex = 6;
         lblStatus.Text = "⬤ Server chưa hoạt động";
-        // 
+
+        // lblPending
+        lblPending.AutoSize = true;
+        lblPending.Location = new Point(20, 206);
+        lblPending.Name = "lblPending";
+        lblPending.Size = new Size(135, 20);
+        lblPending.Text = "Chờ duyệt kết nối";
+
+        // lstPendingClients
+        lstPendingClients.FormattingEnabled = true;
+        lstPendingClients.ItemHeight = 20;
+        lstPendingClients.Location = new Point(20, 232);
+        lstPendingClients.Name = "lstPendingClients";
+        lstPendingClients.Size = new Size(370, 124);
+        lstPendingClients.TabIndex = 5;
+
+        // btnApprove
+        btnApprove.BackColor = Color.FromArgb(34, 139, 87);
+        btnApprove.FlatAppearance.BorderSize = 0;
+        btnApprove.FlatStyle = FlatStyle.Flat;
+        btnApprove.ForeColor = Color.White;
+        btnApprove.Location = new Point(20, 364);
+        btnApprove.Name = "btnApprove";
+        btnApprove.Size = new Size(180, 34);
+        btnApprove.TabIndex = 6;
+        btnApprove.Text = "Chấp nhận";
+        btnApprove.UseVisualStyleBackColor = false;
+        btnApprove.Click += btnApprove_Click;
+
+        // btnReject
+        btnReject.BackColor = Color.FromArgb(220, 68, 55);
+        btnReject.FlatAppearance.BorderSize = 0;
+        btnReject.FlatStyle = FlatStyle.Flat;
+        btnReject.ForeColor = Color.White;
+        btnReject.Location = new Point(210, 364);
+        btnReject.Name = "btnReject";
+        btnReject.Size = new Size(180, 34);
+        btnReject.TabIndex = 7;
+        btnReject.Text = "Từ chối";
+        btnReject.UseVisualStyleBackColor = false;
+        btnReject.Click += btnReject_Click;
+
+        // lblConnected
+        lblConnected.AutoSize = true;
+        lblConnected.Location = new Point(410, 206);
+        lblConnected.Name = "lblConnected";
+        lblConnected.Size = new Size(100, 20);
+        lblConnected.Text = "Đang kết nối";
+
+        // lstConnectedClients
+        lstConnectedClients.FormattingEnabled = true;
+        lstConnectedClients.ItemHeight = 20;
+        lstConnectedClients.Location = new Point(410, 232);
+        lstConnectedClients.Name = "lstConnectedClients";
+        lstConnectedClients.Size = new Size(370, 124);
+        lstConnectedClients.TabIndex = 8;
+
+        // btnDisconnectClient
+        btnDisconnectClient.BackColor = Color.FromArgb(220, 68, 55);
+        btnDisconnectClient.FlatAppearance.BorderSize = 0;
+        btnDisconnectClient.FlatStyle = FlatStyle.Flat;
+        btnDisconnectClient.ForeColor = Color.White;
+        btnDisconnectClient.Location = new Point(410, 364);
+        btnDisconnectClient.Name = "btnDisconnectClient";
+        btnDisconnectClient.Size = new Size(370, 34);
+        btnDisconnectClient.TabIndex = 9;
+        btnDisconnectClient.Text = "Ngắt kết nối";
+        btnDisconnectClient.UseVisualStyleBackColor = false;
+        btnDisconnectClient.Click += btnDisconnectClient_Click;
+
         // lblLogs
-        // 
         lblLogs.AutoSize = true;
-        lblLogs.Location = new Point(21, 515);
+        lblLogs.Location = new Point(20, 412);
         lblLogs.Name = "lblLogs";
         lblLogs.Size = new Size(85, 20);
-        lblLogs.TabIndex = 10;
         lblLogs.Text = "Server Logs";
-        // 
+
         // txtLogs
-        // 
         txtLogs.BackColor = SystemColors.Window;
         txtLogs.ForeColor = Color.DimGray;
-        txtLogs.Location = new Point(21, 562);
+        txtLogs.Location = new Point(20, 438);
         txtLogs.Name = "txtLogs";
         txtLogs.ReadOnly = true;
-        txtLogs.Size = new Size(666, 138);
-        txtLogs.TabIndex = 12;
+        txtLogs.Size = new Size(760, 165);
+        txtLogs.TabIndex = 10;
         txtLogs.Text = "";
-        // 
-        // lblUsername
-        // 
-        lblUsername.AutoSize = true;
-        lblUsername.Location = new Point(21, 122);
-        lblUsername.Name = "lblUsername";
-        lblUsername.Size = new Size(75, 20);
-        lblUsername.TabIndex = 13;
-        lblUsername.Text = "Username";
-        // 
-        // lblPassword
-        // 
-        lblPassword.AutoSize = true;
-        lblPassword.Location = new Point(357, 122);
-        lblPassword.Name = "lblPassword";
-        lblPassword.Size = new Size(70, 20);
-        lblPassword.TabIndex = 14;
-        lblPassword.Text = "Password";
-        // 
-        // txtPassword
-        // 
-        txtPassword.Location = new Point(357, 158);
-        txtPassword.Name = "txtPassword";
-        txtPassword.Size = new Size(330, 27);
-        txtPassword.TabIndex = 16;
-        txtPassword.UseSystemPasswordChar = true;
-        // 
-        // txtUsername
-        // 
-        txtUsername.Location = new Point(21, 158);
-        txtUsername.Name = "txtUsername";
-        txtUsername.Size = new Size(330, 27);
-        txtUsername.TabIndex = 15;
-        // 
-        // lstClients
-        // 
-        lstClients.FormattingEnabled = true;
-        lstClients.Location = new Point(21, 385);
-        lstClients.Name = "lstClients";
-        lstClients.Size = new Size(666, 104);
-        lstClients.TabIndex = 17;
-        // 
-        // label1
-        // 
-        label1.AutoSize = true;
-        label1.Location = new Point(21, 345);
-        label1.Name = "label1";
-        label1.Size = new Size(128, 20);
-        label1.TabIndex = 18;
-        label1.Text = "Connected Clients";
-        // 
+
         // Form1
-        // 
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(709, 731);
-        Controls.Add(label1);
-        Controls.Add(lstClients);
-        Controls.Add(txtPassword);
-        Controls.Add(txtUsername);
-        Controls.Add(lblPassword);
-        Controls.Add(lblUsername);
+        ClientSize = new Size(800, 623);
+        Controls.Add(pnlTopBar);
         Controls.Add(txtLogs);
         Controls.Add(lblLogs);
+        Controls.Add(btnDisconnectClient);
+        Controls.Add(lstConnectedClients);
+        Controls.Add(lblConnected);
+        Controls.Add(btnReject);
+        Controls.Add(btnApprove);
+        Controls.Add(lstPendingClients);
+        Controls.Add(lblPending);
         Controls.Add(lblStatus);
         Controls.Add(btnStop);
         Controls.Add(btnStart);
@@ -203,14 +238,21 @@ partial class Form1
         Controls.Add(lbServerIP);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         Icon = (Icon)resources.GetObject("$this.Icon");
+        MaximizeBox = false;
         Name = "Form1";
-        Text = " Remote Command Server";
+        StartPosition = FormStartPosition.CenterScreen;
+        Text = "Remote Command Server - Bảng giám sát";
+        pnlTopBar.ResumeLayout(false);
+        pnlTopBar.PerformLayout();
         ResumeLayout(false);
         PerformLayout();
     }
 
     #endregion
 
+    private Panel pnlTopBar;
+    private Label lblAdminSession;
+    private Button btnLogout;
     private Label lbServerIP;
     private TextBox txtServerIP;
     private Label lblPort;
@@ -218,12 +260,13 @@ partial class Form1
     private Button btnStart;
     private Button btnStop;
     private Label lblStatus;
+    private Label lblPending;
+    private ListBox lstPendingClients;
+    private Button btnApprove;
+    private Button btnReject;
+    private Label lblConnected;
+    private ListBox lstConnectedClients;
+    private Button btnDisconnectClient;
     private Label lblLogs;
     private RichTextBox txtLogs;
-    private Label lblUsername;
-    private Label lblPassword;
-    private TextBox txtPassword;
-    private TextBox txtUsername;
-    private ListBox lstClients;
-    private Label label1;
 }

@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Message = Shared.Message;
 
 namespace Client;
@@ -8,100 +9,148 @@ public partial class Form1 : Form
 
     // Timer kiểm tra trạng thái kết nối định kỳ
     private System.Windows.Forms.Timer connectionTimer = new System.Windows.Forms.Timer();
+    private int connectionGeneration = 0;
 
     // Khởi tạo giao diện Client và cấu hình lệnh mặc định
     public Form1()
     {
         InitializeComponent();
-        cmbCommand.SelectedIndex = 0;
+        lstCommands.SelectedIndex = 0;
 
-        connectionTimer.Interval = 1000; // Kiểm tra mỗi 1 giây
+        SetupButtonColor(btnConnect, Color.FromArgb(34, 139, 87));
+        SetupButtonColor(btnDisconnect, Color.FromArgb(220, 68, 55));
+        SetupButtonColor(btnSend, Color.FromArgb(37, 99, 235));
+
+        connectionTimer.Interval = 1000;
         connectionTimer.Tick += ConnectionTimer_Tick;
     }
 
-    // Xử lý sự kiện nhấn nút Connect để kết nối TCP và đăng nhập
-    private void btnConnect_Click(object sender, EventArgs e)
+    // Kết nối TCP, hiển thị IP/Port cục bộ, chờ Server duyệt và mở FormLogin
+    private async void btnConnect_Click(object sender, EventArgs e)
     {
+        connectionGeneration++;
+        int myGeneration = connectionGeneration;
+
         try
         {
-            string ip = txtServerIP.Text;
-            int port = int.Parse(txtPort.Text);
-
-            string username = txtUsername.Text;
-            string password = txtPassword.Text;
-
-            if (username == "" || password == "")
+            string ip = txtServerIP.Text.Trim();
+            if (!int.TryParse(txtPort.Text.Trim(), out int port) || port < 1 || port > 65535)
             {
-                MessageBox.Show("Vui lòng nhập tài khoản và mật khẩu!");
+                MessageBox.Show("Port phải là số nguyên từ 1 đến 65535!");
                 return;
             }
 
-            // Kết nối TCP nếu chưa có kết nối mở sẵn
-            if (!client.IsConnected)
+            btnConnect.Enabled = false;
+            lblStatus.Text = "⬤ Đang kết nối và chờ Server duyệt...";
+            lblStatus.ForeColor = Color.DarkOrange;
+
+            // Kết nối TCP và hiển thị IP/Port cục bộ của Client
+            await Task.Run(() => client.Connect(ip, port));
+            if (myGeneration != connectionGeneration) return;
+
+            UpdateClientEndpointLabel(client.LocalEndPoint);
+            btnDisconnect.Enabled = true;
+
+            // Chờ Server bấm Chấp nhận hoặc Từ chối trên luồng nền để không treo giao diện
+            string approvalMessage = "";
+            bool approved = await Task.Run(() => client.WaitForApproval(out approvalMessage));
+            if (myGeneration != connectionGeneration) return;
+
+            if (!approved)
             {
-                client.Connect(ip, port);
+                ResetDisconnectedUI();
+                MessageBox.Show(approvalMessage);
+                return;
             }
 
-            // Gửi yêu cầu đăng nhập đến Server
-            Message response = client.Login(username, password);
+            // Server đã chấp nhận -> cập nhật trạng thái rồi mở Form đăng nhập riêng
+            lblStatus.Text = "⬤ Đã được duyệt - Chờ đăng nhập...";
+            lblStatus.ForeColor = Color.DodgerBlue;
 
-            if (response.Success)
+            using (FormLogin loginForm = new FormLogin(client))
             {
-                lblStatus.Text = "⬤ Đã kết nối";
-                lblStatus.ForeColor = Color.LimeGreen;
+                if (loginForm.ShowDialog(this) == DialogResult.OK)
+                {
+                    if (myGeneration != connectionGeneration) return;
 
-                btnConnect.Enabled = false;
-                btnDisconnect.Enabled = true;
-                btnSend.Enabled = true;
+                    lblStatus.Text = "⬤ Đã kết nối";
+                    lblStatus.ForeColor = Color.LimeGreen;
 
-                connectionTimer.Start();
+                    string roleText = loginForm.LoggedInRole == "Admin" ? "Quản trị viên - Admin" : "Người dùng - User";
+                    lblUserSession.Text = $"Tài khoản: {loginForm.LoggedInUsername} ({roleText}) | Đã xác thực";
+                    lblUserSession.ForeColor = Color.FromArgb(22, 101, 52);
 
-                MessageBox.Show("Đăng nhập thành công!");
+                    btnConnect.Enabled = false;
+                    btnDisconnect.Enabled = true;
+                    btnSend.Enabled = true;
+
+                    connectionTimer.Start();
+                }
+                else
+                {
+                    if (myGeneration == connectionGeneration)
+                    {
+                        ResetDisconnectedUI();
+                    }
+                }
             }
-            else
-            {
-                MessageBox.Show(response.Output);
-            }
+        }
+        catch (SocketException)
+        {
+            if (myGeneration != connectionGeneration) return;
+            ResetDisconnectedUI();
+            MessageBox.Show("Không thể kết nối tới Server. Vui lòng kiểm tra lại IP/Port hoặc đảm bảo Server đã bấm Start!");
         }
         catch (Exception ex)
         {
-            client.Disconnect();
+            if (myGeneration != connectionGeneration) return;
+            ResetDisconnectedUI();
             MessageBox.Show("Lỗi kết nối: " + ex.Message);
         }
     }
 
-    // Xử lý sự kiện nhấn nút Disconnect để ngắt kết nối khỏi Server
+    // Ngắt kết nối khỏi Server
     private void btnDisconnect_Click(object sender, EventArgs e)
     {
+        connectionGeneration++;
         connectionTimer.Stop();
         ResetDisconnectedUI();
-
-        txtPassword.Clear();
     }
 
-    // Xử lý sự kiện nhấn nút Send Command để gửi lệnh và hiển thị kết quả
-    private void btnSend_Click(object sender, EventArgs e)
+    // Gửi lệnh đã chọn kèm tham số tới Server và hiển thị lên Terminal
+    private async void btnSend_Click(object sender, EventArgs e)
     {
         try
         {
-            string command = cmbCommand.Text.Trim();
-            if (string.IsNullOrEmpty(command))
+            if (lstCommands.SelectedItem == null)
             {
-                MessageBox.Show("Vui lòng chọn hoặc nhập lệnh!");
+                MessageBox.Show("Vui lòng chọn một lệnh trong danh sách!");
                 return;
             }
 
-            Message response = client.SendCommand(command);
+            string command = lstCommands.SelectedItem.ToString()!;
+            string arguments = txtArguments.Text.Trim();
 
-            txtResult.Text = response.Output;
+            btnSend.Enabled = false;
+            Message response = await Task.Run(() => client.SendCommand(command, arguments));
+            btnSend.Enabled = true;
+
+            string cmdDisplay = string.IsNullOrEmpty(arguments) ? command : $"{command} {arguments}";
+            txtResult.AppendText($"> {cmdDisplay}{Environment.NewLine}{response.Output}{Environment.NewLine}{Environment.NewLine}");
+            txtResult.ScrollToCaret();
         }
         catch (Exception ex)
         {
             MessageBox.Show("Lỗi: " + ex.Message);
-
             connectionTimer.Stop();
             ResetDisconnectedUI();
         }
+    }
+
+    // Xóa toàn bộ nội dung trên màn hình Terminal
+    private void btnClear_Click(object sender, EventArgs e)
+    {
+        txtResult.Clear();
     }
 
     // Phát hiện khi Server ngắt kết nối đột ngột để cập nhật giao diện
@@ -115,15 +164,53 @@ public partial class Form1 : Form
         }
     }
 
+    // Tách và hiển thị IP, Port cục bộ của Client lên giao diện
+    private void UpdateClientEndpointLabel(string endpoint)
+    {
+        if (string.IsNullOrEmpty(endpoint))
+        {
+            lblClientEndpoint.Text = "Client IP: --- | Client Port: ---";
+            return;
+        }
+
+        int lastColon = endpoint.LastIndexOf(':');
+        if (lastColon > 0)
+        {
+            string clientIp = endpoint.Substring(0, lastColon);
+            string clientPort = endpoint.Substring(lastColon + 1);
+            lblClientEndpoint.Text = $"Client IP: {clientIp} | Client Port: {clientPort}";
+        }
+        else
+        {
+            lblClientEndpoint.Text = $"Client: {endpoint}";
+        }
+    }
+
     // Đưa giao diện Client về trạng thái chưa kết nối
     private void ResetDisconnectedUI()
     {
         client.Disconnect();
         lblStatus.Text = "⬤ Chưa kết nối";
         lblStatus.ForeColor = Color.Gray;
+        lblClientEndpoint.Text = "Client IP: --- | Client Port: ---";
+        lblUserSession.Text = "Tài khoản: Chưa đăng nhập";
+        lblUserSession.ForeColor = Color.DimGray;
 
         btnConnect.Enabled = true;
         btnDisconnect.Enabled = false;
         btnSend.Enabled = false;
+    }
+
+    // Tự động đổi màu nền nút sang xám nhạt khi bị vô hiệu hóa để dễ đọc
+    private static void SetupButtonColor(Button button, Color activeColor)
+    {
+        void ApplyColor()
+        {
+            button.BackColor = button.Enabled ? activeColor : Color.LightGray;
+            button.ForeColor = button.Enabled ? Color.White : Color.DimGray;
+        }
+
+        ApplyColor();
+        button.EnabledChanged += (s, e) => ApplyColor();
     }
 }

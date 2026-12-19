@@ -6,6 +6,23 @@ internal static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new Form1());
+
+        // Yêu cầu đăng nhập Admin trước khi mở Bảng giám sát; hỗ trợ Đăng xuất quay lại
+        while (true)
+        {
+            using FormAdminLogin loginForm = new FormAdminLogin();
+            if (loginForm.ShowDialog() != DialogResult.OK)
+            {
+                break;
+            }
+
+            using Form1 mainForm = new Form1(loginForm.LoggedInUsername);
+            Application.Run(mainForm);
+
+            if (!mainForm.LogoutRequested)
+            {
+                break;
+            }
+        }
     }
 }

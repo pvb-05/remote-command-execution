@@ -2,42 +2,45 @@ namespace Server;
 
 public partial class Form1 : Form
 {
-    private TcpServer server;
+    private TcpServer? server;
 
-    // Khởi tạo giao diện quản lý Server
-    public Form1()
+    // Cờ báo hiệu người quản trị bấm Đăng xuất để quay lại màn hình đăng nhập
+    public bool LogoutRequested { get; private set; } = false;
+
+    // Khởi tạo giao diện Bảng giám sát Server và hiển thị tên tài khoản Admin
+    public Form1(string adminUsername = "admin")
     {
         InitializeComponent();
+        lblAdminSession.Text = $"Tài khoản: {adminUsername} (Quản trị viên) | Đã xác thực";
+
+        SetupButtonColor(btnStart, Color.FromArgb(34, 139, 87));
+        SetupButtonColor(btnStop, Color.FromArgb(220, 68, 55));
+        SetupButtonColor(btnApprove, Color.FromArgb(34, 139, 87));
+        SetupButtonColor(btnReject, Color.FromArgb(220, 68, 55));
+        SetupButtonColor(btnDisconnectClient, Color.FromArgb(220, 68, 55));
     }
 
-    // Xử lý sự kiện nhấn nút Start để khởi động TCP Server
+    // Khởi động TCP Server với IP và Port đã nhập
     private void btnStart_Click(object sender, EventArgs e)
     {
         try
         {
             string ip = txtServerIP.Text.Trim();
-            int port = int.Parse(txtPort.Text.Trim());
-            string username = txtUsername.Text.Trim();
-            string password = txtPassword.Text;
-
-            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+            if (!int.TryParse(txtPort.Text.Trim(), out int port) || port < 1 || port > 65535)
             {
-                MessageBox.Show("Vui lòng nhập Username và Password Server!");
+                MessageBox.Show("Port phải là số nguyên từ 1 đến 65535!");
                 return;
             }
 
-            server = new TcpServer(ip, port, username, password, AddLog, OnStartFailed, UpdateClientList);
+            server = new TcpServer(ip, port, AddLog, OnStartFailed, UpdateClientLists);
 
-            // Chạy vòng lặp lắng nghe trên luồng nền để không treo giao diện
-            Thread thread = new Thread(() => server.Start());
-            thread.IsBackground = true;
+            Thread thread = new Thread(() => server.Start())
+            {
+                IsBackground = true
+            };
             thread.Start();
 
-            lblStatus.Text = "⬤ Server đang hoạt động";
-            lblStatus.ForeColor = Color.LimeGreen;
-
-            btnStart.Enabled = false;
-            btnStop.Enabled = true;
+            SetRunningUI(true);
         }
         catch (Exception ex)
         {
@@ -46,18 +49,80 @@ public partial class Form1 : Form
         }
     }
 
-    // Xử lý sự kiện nhấn nút Stop để dừng Server và ngắt các Client
+    // Dừng Server và ngắt toàn bộ Client
     private void btnStop_Click(object sender, EventArgs e)
     {
-        server.Stop();
-        lblStatus.Text = "⬤ Server chưa hoạt động";
-        lblStatus.ForeColor = Color.DimGray;
-
-        btnStart.Enabled = true;
-        btnStop.Enabled = false;
+        server?.Stop();
+        SetRunningUI(false);
     }
 
-    // Ghi log sự kiện kèm mốc thời gian lên giao diện một cách an toàn luồng
+    // Đăng xuất tài khoản Admin, dừng Server và quay lại FormAdminLogin
+    private void btnLogout_Click(object sender, EventArgs e)
+    {
+        server?.Stop();
+        SetRunningUI(false);
+        LogoutRequested = true;
+        Close();
+    }
+
+    // Bảo đảm dừng Server sạch sẽ khi người dùng đóng cửa sổ ứng dụng
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        server?.Stop();
+        base.OnFormClosing(e);
+    }
+
+    // Chấp nhận Client đang được chọn trong danh sách Chờ duyệt
+    private void btnApprove_Click(object sender, EventArgs e)
+    {
+        if (lstPendingClients.SelectedItem == null)
+        {
+            MessageBox.Show("Vui lòng chọn một Client trong danh sách Chờ duyệt!");
+            return;
+        }
+
+        server?.ApproveClient(lstPendingClients.SelectedItem.ToString()!);
+    }
+
+    // Từ chối Client đang được chọn trong danh sách Chờ duyệt
+    private void btnReject_Click(object sender, EventArgs e)
+    {
+        if (lstPendingClients.SelectedItem == null)
+        {
+            MessageBox.Show("Vui lòng chọn một Client trong danh sách Chờ duyệt!");
+            return;
+        }
+
+        server?.RejectClient(lstPendingClients.SelectedItem.ToString()!);
+    }
+
+    // Ngắt kết nối Client đang được chọn trong danh sách Đang kết nối
+    private void btnDisconnectClient_Click(object sender, EventArgs e)
+    {
+        if (lstConnectedClients.SelectedItem == null)
+        {
+            MessageBox.Show("Vui lòng chọn một Client trong danh sách Đang kết nối!");
+            return;
+        }
+
+        string item = lstConnectedClients.SelectedItem.ToString()!;
+        string endpoint = item.Split(" - ")[0];
+        server?.DisconnectClient(endpoint);
+    }
+
+    // Chuyển đổi trạng thái giao diện khi Server chạy hoặc dừng
+    private void SetRunningUI(bool running)
+    {
+        lblStatus.Text = running ? "⬤ Server đang hoạt động" : "⬤ Server chưa hoạt động";
+        lblStatus.ForeColor = running ? Color.LimeGreen : Color.DimGray;
+
+        btnStart.Enabled = !running;
+        btnStop.Enabled = running;
+        txtServerIP.Enabled = !running;
+        txtPort.Enabled = !running;
+    }
+
+    // Ghi log sự kiện kèm mốc thời gian lên giao diện
     private void AddLog(string message)
     {
         if (txtLogs.InvokeRequired)
@@ -67,7 +132,7 @@ public partial class Form1 : Form
         }
 
         string time = DateTime.Now.ToString("HH:mm:ss");
-        txtLogs.AppendText("[" + time + "] " + message + Environment.NewLine);
+        txtLogs.AppendText($"[{time}] {message}{Environment.NewLine}");
     }
 
     // Khôi phục giao diện khi Server khởi động thất bại
@@ -79,26 +144,50 @@ public partial class Form1 : Form
             return;
         }
 
-        lblStatus.Text = "⬤ Server chưa hoạt động";
-        lblStatus.ForeColor = Color.DimGray;
-        btnStart.Enabled = true;
-        btnStop.Enabled = false;
+        SetRunningUI(false);
         MessageBox.Show("Không thể khởi động Server: " + error);
     }
 
-    // Cập nhật danh sách Client đang kết nối lên ListBox
-    private void UpdateClientList(List<string> endpoints)
+    // Cập nhật 2 danh sách Chờ duyệt và Đang kết nối trên giao diện
+    private void UpdateClientLists(List<string> pending, List<string> connected)
     {
-        if (lstClients.InvokeRequired)
+        if (InvokeRequired)
         {
-            lstClients.Invoke(new Action(() => UpdateClientList(endpoints)));
+            Invoke(new Action(() => UpdateClientLists(pending, connected)));
             return;
         }
 
-        lstClients.Items.Clear();
-        foreach (var ep in endpoints)
+        RefreshListBox(lstPendingClients, pending);
+        RefreshListBox(lstConnectedClients, connected);
+    }
+
+    // Làm mới nội dung ListBox và giữ lại mục đang chọn nếu vẫn còn
+    private static void RefreshListBox(ListBox listBox, List<string> items)
+    {
+        string? selected = listBox.SelectedItem?.ToString();
+        listBox.Items.Clear();
+
+        foreach (string item in items)
         {
-            lstClients.Items.Add(ep);
+            listBox.Items.Add(item);
         }
+
+        if (selected != null && listBox.Items.Contains(selected))
+        {
+            listBox.SelectedItem = selected;
+        }
+    }
+
+    // Tự động đổi màu nền nút sang xám nhạt khi bị vô hiệu hóa để dễ đọc
+    private static void SetupButtonColor(Button button, Color activeColor)
+    {
+        void ApplyColor()
+        {
+            button.BackColor = button.Enabled ? activeColor : Color.LightGray;
+            button.ForeColor = button.Enabled ? Color.White : Color.DimGray;
+        }
+
+        ApplyColor();
+        button.EnabledChanged += (s, e) => ApplyColor();
     }
 }
