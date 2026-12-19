@@ -19,10 +19,11 @@ namespace Server
         private readonly List<ClientSession> pendingClients = new List<ClientSession>();
         private readonly List<ClientSession> connectedClients = new List<ClientSession>();
 
-        // Khởi tạo TCP Server đọc danh sách tài khoản trực tiếp từ users.json
+        // Khởi tạo TCP Server sử dụng chung đối tượng Authentication từ giao diện
         public TcpServer(
             string ip,
             int port,
+            Authentication auth,
             Action<string> log,
             Action<string>? onStartFailed = null,
             Action<List<string>, List<string>>? onClientsChanged = null)
@@ -30,10 +31,21 @@ namespace Server
             this.ip = ip;
             this.port = port;
             this.listener = new TcpListener(IPAddress.Parse(ip), port);
-            this.auth = new Authentication();
+            this.auth = auth;
             this.log = log;
             this.onStartFailed = onStartFailed;
             this.onClientsChanged = onClientsChanged;
+        }
+
+        // Khởi tạo TCP Server đọc danh sách tài khoản trực tiếp từ users.json
+        public TcpServer(
+            string ip,
+            int port,
+            Action<string> log,
+            Action<string>? onStartFailed = null,
+            Action<List<string>, List<string>>? onClientsChanged = null)
+            : this(ip, port, new Authentication(), log, onStartFailed, onClientsChanged)
+        {
         }
 
         // Khởi tạo TCP Server với cấu hình mạng, tài khoản và các callback giao diện
@@ -45,9 +57,8 @@ namespace Server
             Action<string> log,
             Action<string>? onStartFailed = null,
             Action<List<string>, List<string>>? onClientsChanged = null)
-            : this(ip, port, log, onStartFailed, onClientsChanged)
+            : this(ip, port, new Authentication(username, password), log, onStartFailed, onClientsChanged)
         {
-            this.auth = new Authentication(username, password);
         }
 
         // Bắt đầu lắng nghe kết nối TCP và cấp phát Thread xử lý từng Client
@@ -121,6 +132,23 @@ namespace Server
                     {
                         session.Client.Close();
                         break;
+                    }
+                }
+            }
+        }
+
+        // Ngắt kết nối toàn bộ phiên đang online của một tài khoản khi bị khóa hoặc xóa
+        public void DisconnectUser(string username)
+        {
+            lock (clientsLock)
+            {
+                foreach (ClientSession session in connectedClients)
+                {
+                    if (session.IsAuthenticated &&
+                        session.Username.Equals(username, StringComparison.OrdinalIgnoreCase))
+                    {
+                        log($"Ngắt kết nối phiên đang online của tài khoản '{session.Username}' ({session.EndPoint})");
+                        session.Client.Close();
                     }
                 }
             }

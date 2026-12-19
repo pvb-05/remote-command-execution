@@ -10,6 +10,15 @@ namespace Server
         public string Username { get; set; } = "";
         public string PasswordHash { get; set; } = "";
         public string Role { get; set; } = "User"; // "Admin" hoặc "User"
+        public bool IsLocked { get; set; } = false;
+    }
+
+    // Dữ liệu hiển thị trên bảng quản lý tài khoản (không chứa PasswordHash)
+    public class UserSummary
+    {
+        public string Username { get; set; } = "";
+        public string Role { get; set; } = "";
+        public bool IsLocked { get; set; }
     }
 
     // Lớp quản lý tài khoản trong users.json, băm SHA-256 và chống dò mật khẩu / spam đăng ký
@@ -86,7 +95,8 @@ namespace Server
                 {
                     Username = username,
                     PasswordHash = HashPassword(inputPassword),
-                    Role = "Admin"
+                    Role = "Admin",
+                    IsLocked = false
                 });
 
                 SaveUsers();
@@ -114,7 +124,7 @@ namespace Server
             return account;
         }
 
-        // Kiểm tra đăng nhập theo IP + Username, có khóa tạm 30 giây nếu sai quá 3 lần
+        // Kiểm tra đăng nhập theo IP + Username, kiểm tra khóa Admin và khóa tạm 30 giây nếu sai 3 lần
         public UserAccount? Login(
             string clientIp,
             string inputUsername,
@@ -138,6 +148,13 @@ namespace Server
                 UserAccount? found = FindUser(username);
                 if (found != null && found.PasswordHash == inputHash)
                 {
+                    if (found.IsLocked)
+                    {
+                        message = "Tài khoản đã bị Admin khóa!";
+                        shouldDisconnect = true;
+                        return null;
+                    }
+
                     failedLoginCount.Remove(lockKey);
                     loginLockedUntil.Remove(lockKey);
                     message = $"Đăng nhập thành công ({found.Role})";
@@ -211,13 +228,89 @@ namespace Server
                 {
                     Username = username,
                     PasswordHash = HashPassword(inputPassword),
-                    Role = "User"
+                    Role = "User",
+                    IsLocked = false
                 });
 
                 SaveUsers();
             }
 
             message = "Đăng ký thành công (quyền User)! Hãy bấm Đăng nhập.";
+            return true;
+        }
+
+        // Lấy danh sách tài khoản phục vụ hiển thị trên giao diện (không trả về PasswordHash)
+        public List<UserSummary> GetAllUsers()
+        {
+            List<UserSummary> result = new List<UserSummary>();
+            lock (usersLock)
+            {
+                foreach (UserAccount u in users)
+                {
+                    result.Add(new UserSummary
+                    {
+                        Username = u.Username,
+                        Role = u.Role,
+                        IsLocked = u.IsLocked
+                    });
+                }
+            }
+            return result;
+        }
+
+        // Khóa hoặc mở khóa một tài khoản (chặn tự khóa chính Admin đang đăng nhập)
+        public bool SetUserLocked(string username, bool isLocked, string currentAdmin, out string message)
+        {
+            string target = username?.Trim() ?? "";
+            if (target.Equals(currentAdmin, StringComparison.OrdinalIgnoreCase))
+            {
+                message = "Không thể tự khóa hoặc mở khóa tài khoản Admin đang đăng nhập!";
+                return false;
+            }
+
+            lock (usersLock)
+            {
+                UserAccount? user = FindUser(target);
+                if (user == null)
+                {
+                    message = $"Không tìm thấy tài khoản '{target}'!";
+                    return false;
+                }
+
+                user.IsLocked = isLocked;
+                SaveUsers();
+            }
+
+            message = isLocked
+                ? $"Đã khóa tài khoản '{target}'."
+                : $"Đã mở khóa tài khoản '{target}'.";
+            return true;
+        }
+
+        // Xóa một tài khoản khỏi hệ thống (chặn tự xóa chính Admin đang đăng nhập)
+        public bool DeleteUser(string username, string currentAdmin, out string message)
+        {
+            string target = username?.Trim() ?? "";
+            if (target.Equals(currentAdmin, StringComparison.OrdinalIgnoreCase))
+            {
+                message = "Không thể tự xóa tài khoản Admin đang đăng nhập!";
+                return false;
+            }
+
+            lock (usersLock)
+            {
+                UserAccount? user = FindUser(target);
+                if (user == null)
+                {
+                    message = $"Không tìm thấy tài khoản '{target}'!";
+                    return false;
+                }
+
+                users.Remove(user);
+                SaveUsers();
+            }
+
+            message = $"Đã xóa tài khoản '{target}'.";
             return true;
         }
 
@@ -311,21 +404,24 @@ namespace Server
         // Đọc danh sách tài khoản từ tệp users.json nếu đã tồn tại
         private void LoadUsers()
         {
-            if (!File.Exists(filePath)) return;
-
-            try
+            lock (usersLock)
             {
-                string json = File.ReadAllText(filePath);
-                List<UserAccount>? loaded = JsonSerializer.Deserialize<List<UserAccount>>(json);
-                if (loaded != null)
+                if (!File.Exists(filePath)) return;
+
+                try
+                {
+                    string json = File.ReadAllText(filePath);
+                    List<UserAccount>? loaded = JsonSerializer.Deserialize<List<UserAccount>>(json);
+                    if (loaded != null)
+                    {
+                        users.Clear();
+                        users.AddRange(loaded);
+                    }
+                }
+                catch
                 {
                     users.Clear();
-                    users.AddRange(loaded);
                 }
-            }
-            catch
-            {
-                users.Clear();
             }
         }
 
@@ -335,33 +431,38 @@ namespace Server
             string cleanUsername = adminUsername?.Trim() ?? "";
             if (string.IsNullOrEmpty(cleanUsername) || string.IsNullOrEmpty(adminPassword)) return;
 
-            for (int i = users.Count - 1; i >= 0; i--)
+            lock (usersLock)
             {
-                if (users[i].Role == "Admin" &&
-                    !users[i].Username.Equals(cleanUsername, StringComparison.OrdinalIgnoreCase))
+                for (int i = users.Count - 1; i >= 0; i--)
                 {
-                    users.RemoveAt(i);
+                    if (users[i].Role == "Admin" &&
+                        !users[i].Username.Equals(cleanUsername, StringComparison.OrdinalIgnoreCase))
+                    {
+                        users.RemoveAt(i);
+                    }
                 }
-            }
 
-            UserAccount? existing = FindUser(cleanUsername);
-            if (existing != null)
-            {
-                existing.Username = cleanUsername;
-                existing.PasswordHash = HashPassword(adminPassword);
-                existing.Role = "Admin";
-            }
-            else
-            {
-                users.Add(new UserAccount
+                UserAccount? existing = FindUser(cleanUsername);
+                if (existing != null)
                 {
-                    Username = cleanUsername,
-                    PasswordHash = HashPassword(adminPassword),
-                    Role = "Admin"
-                });
-            }
+                    existing.Username = cleanUsername;
+                    existing.PasswordHash = HashPassword(adminPassword);
+                    existing.Role = "Admin";
+                    existing.IsLocked = false;
+                }
+                else
+                {
+                    users.Add(new UserAccount
+                    {
+                        Username = cleanUsername,
+                        PasswordHash = HashPassword(adminPassword),
+                        Role = "Admin",
+                        IsLocked = false
+                    });
+                }
 
-            SaveUsers();
+                SaveUsers();
+            }
         }
 
         // Lưu danh sách tài khoản ra tệp users.json

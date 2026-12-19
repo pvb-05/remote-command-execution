@@ -35,9 +35,23 @@ partial class Form1
         lblConnected = new Label();
         lstConnectedClients = new ListBox();
         btnDisconnectClient = new Button();
-        lblLogs = new Label();
+        tabControlBottom = new TabControl();
+        tabLogs = new TabPage();
         txtLogs = new RichTextBox();
+        tabUsers = new TabPage();
+        dgvUsers = new DataGridView();
+        colUsername = new DataGridViewTextBoxColumn();
+        colRole = new DataGridViewTextBoxColumn();
+        colStatus = new DataGridViewTextBoxColumn();
+        btnRefreshUsers = new Button();
+        btnLockUser = new Button();
+        btnUnlockUser = new Button();
+        btnDeleteUser = new Button();
         pnlTopBar.SuspendLayout();
+        tabControlBottom.SuspendLayout();
+        tabLogs.SuspendLayout();
+        tabUsers.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)dgvUsers).BeginInit();
         SuspendLayout();
 
         // pnlTopBar
@@ -198,30 +212,141 @@ partial class Form1
         btnDisconnectClient.UseVisualStyleBackColor = false;
         btnDisconnectClient.Click += btnDisconnectClient_Click;
 
-        // lblLogs
-        lblLogs.AutoSize = true;
-        lblLogs.Location = new Point(20, 412);
-        lblLogs.Name = "lblLogs";
-        lblLogs.Size = new Size(85, 20);
-        lblLogs.Text = "Server Logs";
+        // tabControlBottom
+        tabControlBottom.Controls.Add(tabLogs);
+        tabControlBottom.Controls.Add(tabUsers);
+        tabControlBottom.Location = new Point(20, 412);
+        tabControlBottom.Name = "tabControlBottom";
+        tabControlBottom.SelectedIndex = 0;
+        tabControlBottom.Size = new Size(760, 212);
+        tabControlBottom.TabIndex = 10;
+        tabControlBottom.SelectedIndexChanged += tabControlBottom_SelectedIndexChanged;
+
+        // tabLogs
+        tabLogs.Controls.Add(txtLogs);
+        tabLogs.Location = new Point(4, 29);
+        tabLogs.Name = "tabLogs";
+        tabLogs.Padding = new Padding(4);
+        tabLogs.Size = new Size(752, 179);
+        tabLogs.TabIndex = 0;
+        tabLogs.Text = "Server Logs";
+        tabLogs.UseVisualStyleBackColor = true;
 
         // txtLogs
         txtLogs.BackColor = SystemColors.Window;
+        txtLogs.Dock = DockStyle.Fill;
         txtLogs.ForeColor = Color.DimGray;
-        txtLogs.Location = new Point(20, 438);
+        txtLogs.Location = new Point(4, 4);
         txtLogs.Name = "txtLogs";
         txtLogs.ReadOnly = true;
-        txtLogs.Size = new Size(760, 165);
-        txtLogs.TabIndex = 10;
+        txtLogs.Size = new Size(744, 171);
+        txtLogs.TabIndex = 0;
         txtLogs.Text = "";
+
+        // tabUsers
+        tabUsers.Controls.Add(btnDeleteUser);
+        tabUsers.Controls.Add(btnUnlockUser);
+        tabUsers.Controls.Add(btnLockUser);
+        tabUsers.Controls.Add(btnRefreshUsers);
+        tabUsers.Controls.Add(dgvUsers);
+        tabUsers.Location = new Point(4, 29);
+        tabUsers.Name = "tabUsers";
+        tabUsers.Padding = new Padding(4);
+        tabUsers.Size = new Size(752, 179);
+        tabUsers.TabIndex = 1;
+        tabUsers.Text = "Quản lý tài khoản";
+        tabUsers.UseVisualStyleBackColor = true;
+
+        // dgvUsers
+        dgvUsers.AllowUserToAddRows = false;
+        dgvUsers.AllowUserToDeleteRows = false;
+        dgvUsers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        dgvUsers.BackgroundColor = SystemColors.Window;
+        dgvUsers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+        dgvUsers.Columns.AddRange(new DataGridViewColumn[] { colUsername, colRole, colStatus });
+        dgvUsers.Location = new Point(8, 8);
+        dgvUsers.MultiSelect = false;
+        dgvUsers.Name = "dgvUsers";
+        dgvUsers.ReadOnly = true;
+        dgvUsers.RowHeadersVisible = false;
+        dgvUsers.RowTemplate.Height = 26;
+        dgvUsers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        dgvUsers.Size = new Size(624, 162);
+        dgvUsers.TabIndex = 0;
+
+        // colUsername
+        colUsername.HeaderText = "Username";
+        colUsername.Name = "colUsername";
+        colUsername.ReadOnly = true;
+
+        // colRole
+        colRole.HeaderText = "Role";
+        colRole.Name = "colRole";
+        colRole.ReadOnly = true;
+
+        // colStatus
+        colStatus.HeaderText = "Trạng thái";
+        colStatus.Name = "colStatus";
+        colStatus.ReadOnly = true;
+
+        // btnRefreshUsers
+        btnRefreshUsers.BackColor = Color.FromArgb(37, 99, 235);
+        btnRefreshUsers.FlatAppearance.BorderSize = 0;
+        btnRefreshUsers.FlatStyle = FlatStyle.Flat;
+        btnRefreshUsers.ForeColor = Color.White;
+        btnRefreshUsers.Location = new Point(640, 8);
+        btnRefreshUsers.Name = "btnRefreshUsers";
+        btnRefreshUsers.Size = new Size(104, 34);
+        btnRefreshUsers.TabIndex = 1;
+        btnRefreshUsers.Text = "Làm mới";
+        btnRefreshUsers.UseVisualStyleBackColor = false;
+        btnRefreshUsers.Click += btnRefreshUsers_Click;
+
+        // btnLockUser
+        btnLockUser.BackColor = Color.FromArgb(220, 68, 55);
+        btnLockUser.FlatAppearance.BorderSize = 0;
+        btnLockUser.FlatStyle = FlatStyle.Flat;
+        btnLockUser.ForeColor = Color.White;
+        btnLockUser.Location = new Point(640, 50);
+        btnLockUser.Name = "btnLockUser";
+        btnLockUser.Size = new Size(104, 34);
+        btnLockUser.TabIndex = 2;
+        btnLockUser.Text = "Khóa TK";
+        btnLockUser.UseVisualStyleBackColor = false;
+        btnLockUser.Click += btnLockUser_Click;
+
+        // btnUnlockUser
+        btnUnlockUser.BackColor = Color.FromArgb(34, 139, 87);
+        btnUnlockUser.FlatAppearance.BorderSize = 0;
+        btnUnlockUser.FlatStyle = FlatStyle.Flat;
+        btnUnlockUser.ForeColor = Color.White;
+        btnUnlockUser.Location = new Point(640, 92);
+        btnUnlockUser.Name = "btnUnlockUser";
+        btnUnlockUser.Size = new Size(104, 34);
+        btnUnlockUser.TabIndex = 3;
+        btnUnlockUser.Text = "Mở TK";
+        btnUnlockUser.UseVisualStyleBackColor = false;
+        btnUnlockUser.Click += btnUnlockUser_Click;
+
+        // btnDeleteUser
+        btnDeleteUser.BackColor = Color.FromArgb(185, 28, 28);
+        btnDeleteUser.FlatAppearance.BorderSize = 0;
+        btnDeleteUser.FlatStyle = FlatStyle.Flat;
+        btnDeleteUser.ForeColor = Color.White;
+        btnDeleteUser.Location = new Point(640, 134);
+        btnDeleteUser.Name = "btnDeleteUser";
+        btnDeleteUser.Size = new Size(104, 34);
+        btnDeleteUser.TabIndex = 4;
+        btnDeleteUser.Text = "Xóa TK";
+        btnDeleteUser.UseVisualStyleBackColor = false;
+        btnDeleteUser.Click += btnDeleteUser_Click;
 
         // Form1
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(800, 623);
+        ClientSize = new Size(800, 640);
         Controls.Add(pnlTopBar);
-        Controls.Add(txtLogs);
-        Controls.Add(lblLogs);
+        Controls.Add(tabControlBottom);
         Controls.Add(btnDisconnectClient);
         Controls.Add(lstConnectedClients);
         Controls.Add(lblConnected);
@@ -244,6 +369,10 @@ partial class Form1
         Text = "Remote Command Server - Bảng giám sát";
         pnlTopBar.ResumeLayout(false);
         pnlTopBar.PerformLayout();
+        tabControlBottom.ResumeLayout(false);
+        tabLogs.ResumeLayout(false);
+        tabUsers.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)dgvUsers).EndInit();
         ResumeLayout(false);
         PerformLayout();
     }
@@ -267,6 +396,16 @@ partial class Form1
     private Label lblConnected;
     private ListBox lstConnectedClients;
     private Button btnDisconnectClient;
-    private Label lblLogs;
+    private TabControl tabControlBottom;
+    private TabPage tabLogs;
     private RichTextBox txtLogs;
+    private TabPage tabUsers;
+    private DataGridView dgvUsers;
+    private DataGridViewTextBoxColumn colUsername;
+    private DataGridViewTextBoxColumn colRole;
+    private DataGridViewTextBoxColumn colStatus;
+    private Button btnRefreshUsers;
+    private Button btnLockUser;
+    private Button btnUnlockUser;
+    private Button btnDeleteUser;
 }

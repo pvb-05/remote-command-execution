@@ -2,15 +2,18 @@ namespace Server;
 
 public partial class Form1 : Form
 {
+    private readonly Authentication auth = new Authentication();
+    private readonly string currentAdminUsername;
     private TcpServer? server;
 
     // Cờ báo hiệu người quản trị bấm Đăng xuất để quay lại màn hình đăng nhập
     public bool LogoutRequested { get; private set; } = false;
 
-    // Khởi tạo giao diện Bảng giám sát Server và hiển thị tên tài khoản Admin
+    // Khởi tạo giao diện Bảng giám sát Server và nạp danh sách tài khoản
     public Form1(string adminUsername = "admin")
     {
         InitializeComponent();
+        currentAdminUsername = adminUsername;
         lblAdminSession.Text = $"Tài khoản: {adminUsername} (Quản trị viên) | Đã xác thực";
 
         SetupButtonColor(btnStart, Color.FromArgb(34, 139, 87));
@@ -18,9 +21,11 @@ public partial class Form1 : Form
         SetupButtonColor(btnApprove, Color.FromArgb(34, 139, 87));
         SetupButtonColor(btnReject, Color.FromArgb(220, 68, 55));
         SetupButtonColor(btnDisconnectClient, Color.FromArgb(220, 68, 55));
+
+        RefreshUsersGrid();
     }
 
-    // Khởi động TCP Server với IP và Port đã nhập
+    // Khởi động TCP Server dùng chung đối tượng Authentication
     private void btnStart_Click(object sender, EventArgs e)
     {
         try
@@ -32,7 +37,7 @@ public partial class Form1 : Form
                 return;
             }
 
-            server = new TcpServer(ip, port, AddLog, OnStartFailed, UpdateClientLists);
+            server = new TcpServer(ip, port, auth, AddLog, OnStartFailed, UpdateClientLists);
 
             Thread thread = new Thread(() => server.Start())
             {
@@ -108,6 +113,119 @@ public partial class Form1 : Form
         string item = lstConnectedClients.SelectedItem.ToString()!;
         string endpoint = item.Split(" - ")[0];
         server?.DisconnectClient(endpoint);
+    }
+
+    // Tự động làm mới bảng tài khoản khi chuyển sang tab Quản lý tài khoản
+    private void tabControlBottom_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (tabControlBottom.SelectedTab == tabUsers)
+        {
+            RefreshUsersGrid();
+        }
+    }
+
+    // Làm mới danh sách tài khoản từ Authentication
+    private void btnRefreshUsers_Click(object? sender, EventArgs e)
+    {
+        RefreshUsersGrid();
+    }
+
+    // Khóa tài khoản đang chọn và ngắt kết nối ngay nếu đang online
+    private void btnLockUser_Click(object? sender, EventArgs e)
+    {
+        string? username = GetSelectedUsername();
+        if (username == null)
+        {
+            MessageBox.Show("Vui lòng chọn một tài khoản trong bảng!");
+            return;
+        }
+
+        bool ok = auth.SetUserLocked(username, true, currentAdminUsername, out string message);
+        if (ok)
+        {
+            server?.DisconnectUser(username);
+            RefreshUsersGrid();
+        }
+        MessageBox.Show(message);
+    }
+
+    // Mở khóa tài khoản đang chọn
+    private void btnUnlockUser_Click(object? sender, EventArgs e)
+    {
+        string? username = GetSelectedUsername();
+        if (username == null)
+        {
+            MessageBox.Show("Vui lòng chọn một tài khoản trong bảng!");
+            return;
+        }
+
+        bool ok = auth.SetUserLocked(username, false, currentAdminUsername, out string message);
+        if (ok)
+        {
+            RefreshUsersGrid();
+        }
+        MessageBox.Show(message);
+    }
+
+    // Xác nhận và xóa tài khoản đang chọn, đồng thời ngắt kết nối nếu đang online
+    private void btnDeleteUser_Click(object? sender, EventArgs e)
+    {
+        string? username = GetSelectedUsername();
+        if (username == null)
+        {
+            MessageBox.Show("Vui lòng chọn một tài khoản trong bảng!");
+            return;
+        }
+
+        DialogResult confirm = MessageBox.Show(
+            $"Bạn có chắc chắn muốn xóa tài khoản '{username}'?",
+            "Xác nhận xóa tài khoản",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning);
+
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
+
+        bool ok = auth.DeleteUser(username, currentAdminUsername, out string message);
+        if (ok)
+        {
+            server?.DisconnectUser(username);
+            RefreshUsersGrid();
+        }
+        MessageBox.Show(message);
+    }
+
+    // Lấy Username của dòng đang được chọn trong DataGridView
+    private string? GetSelectedUsername()
+    {
+        if (dgvUsers.SelectedRows.Count == 0)
+        {
+            return null;
+        }
+
+        return dgvUsers.SelectedRows[0].Cells[0].Value?.ToString();
+    }
+
+    // Tải lại danh sách tài khoản lên DataGridView
+    private void RefreshUsersGrid()
+    {
+        string? selectedUsername = GetSelectedUsername();
+        dgvUsers.Rows.Clear();
+
+        List<UserSummary> users = auth.GetAllUsers();
+        foreach (UserSummary u in users)
+        {
+            string status = u.IsLocked ? "Đã khóa" : "Hoạt động";
+            int rowIndex = dgvUsers.Rows.Add(u.Username, u.Role, status);
+
+            if (selectedUsername != null &&
+                u.Username.Equals(selectedUsername, StringComparison.OrdinalIgnoreCase))
+            {
+                dgvUsers.Rows[rowIndex].Selected = true;
+            }
+        }
     }
 
     // Chuyển đổi trạng thái giao diện khi Server chạy hoặc dừng
