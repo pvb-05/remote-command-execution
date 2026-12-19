@@ -9,9 +9,11 @@ Dự án mô phỏng mô hình **Client–Server** cho phép nhiều Client kế
 ## ✨ Tính năng nổi bật
 
 - **Giao diện Windows Forms tách biệt cho Server và Client:**
-  - **Server (Đăng nhập Admin & Bảng giám sát):** Khi khởi chạy mở trước `FormAdminLogin` để đăng nhập (hoặc khởi tạo tài khoản Admin đầu tiên nếu `users.json` chưa có Admin); sau khi xác thực mới vào Bảng giám sát (`Form1`) với thanh thông tin phiên Admin + nút **Đăng xuất**, cấu hình IP/Port (`1–65535`), `Start`/`Stop`, quản lý 2 danh sách **Chờ duyệt kết nối** (`Chấp nhận` / `Từ chối`) và **Đang kết nối** (`IP:Port - Username (Role)` kèm nút `Ngắt kết nối`), cùng **Server Logs** theo thời gian thực (không ghi mật khẩu ra log).
-  - **Client (Trạm điều khiển):** Có thanh hiển thị phiên tài khoản và vai trò (`Admin` / `User`) đồng bộ với Server; kết nối chỉ cần `Server IP` và `Port`, tự động hiển thị `Client IP` và `Client Port` cục bộ cùng trạng thái chi tiết (*Đang chờ duyệt* -> *Đã được duyệt - Chờ đăng nhập* -> *Đã kết nối*); mở hộp thoại **Đăng nhập / Đăng ký** (`FormLogin`) sau khi được Server duyệt; chọn lệnh trong danh sách **30 lệnh**, nhập `Tham số (Arguments)` và xem kết quả trên màn hình **Terminal** (hỗ trợ nút **Xóa màn hình**); tự động phát hiện khi Server ngừng hoạt động.
-  - **Trải nghiệm giao diện:** Các nút chức năng chính ở cả Server và Client sử dụng màu nhấn phân biệt hành động (`Start`/`Chấp nhận`/`Connect` xanh lá, `Stop`/`Từ chối`/`Ngắt kết nối` đỏ cam, `Đăng nhập`/`Send Command` xanh dương) và tự động chuyển nền xám nhạt khi bị vô hiệu hóa để dễ quan sát.
+  - **Server (Đăng nhập Admin & Bảng giám sát):** Khi khởi chạy mở trước `FormAdminLogin` để đăng nhập (hoặc khởi tạo tài khoản Admin đầu tiên nếu `users.json` chưa có Admin); sau khi xác thực mới vào Bảng giám sát (`Form1`) gồm thanh thông tin phiên Admin + nút **Đăng xuất**, thanh cấu hình `IP Server`/`Port` (`1–65535`), **Start Server** / **Stop Server** và trạng thái hoạt động, cùng 2 tab chính:
+    - **BẢNG GIÁM SÁT:** Quản lý 2 danh sách kèm bộ đếm trực tiếp **CHỜ DUYỆT KẾT NỐI (`n`)** (`Chấp nhận` / `Từ chối`) và **CLIENT ONLINE (`n`)** (`IP:Port - Username (Role)`, nút `Ngắt kết nối`), cùng **SERVER LOGS** theo thời gian thực được **tô màu theo ngữ cảnh** (đỏ: lỗi/từ chối/bị chặn, xanh lá: thành công/chấp nhận, cam: chờ duyệt/ngắt kết nối/đã dừng; không ghi mật khẩu ra log).
+    - **QUẢN TRỊ SERVER:** Bảng danh sách tài khoản (`Username`, `Role`, `Trạng thái`) kèm bộ đếm trực tiếp, tự động làm mới khi có đăng ký mới và 4 nút **Làm mới**, **Khóa tài khoản**, **Mở tài khoản**, **Xóa tài khoản** (tự động ngắt kết nối nếu tài khoản bị khóa/xóa đang online).
+  - **Client (Trạm điều khiển):** Thanh trên cùng hiển thị phiên tài khoản và vai trò (`Admin` / `User`) đồng bộ màu sắc với Server; thanh cấu hình gồm `IP Server`, `Port`, `Connect`, `Disconnect` và trạng thái chi tiết (*Chưa kết nối* -> *Đang kết nối và chờ Server duyệt...* -> *Đã được duyệt - Chờ đăng nhập...* -> *Đã kết nối*), kèm `Client IP` và `Client Port` cục bộ; mở hộp thoại **Đăng nhập / Đăng ký** (`FormLogin`) sau khi được Server duyệt; chọn lệnh trong danh sách **30 lệnh**, nhập `THAM SỐ (ARGUMENTS)` và xem kết quả trên màn hình **TERMINAL OUTPUT** nền tối (hỗ trợ nút **Xóa màn hình**); tự động phát hiện khi Server ngừng hoạt động.
+  - **Trải nghiệm giao diện:** Đồng bộ phong cách **Light Mode** cho cả Server và Client (thanh tiêu đề xanh navy đậm, thanh cấu hình xanh xám nhạt, nền nội dung trắng). Các nút chức năng chính đồng bộ màu xanh dương, có hiệu ứng hover và tự động chuyển nền xám nhạt khi bị vô hiệu hóa để dễ quan sát.
 - **Kiểm soát kết nối & Đa luồng:**
   - Mỗi Client kết nối được Server xử lý trên một `Thread` riêng (`ClientHandler.Handle`), tạm dừng chờ duyệt bằng `ManualResetEventSlim` (tối đa 60 giây) và giải phóng tài nguyên khi kết thúc phiên.
 - **Quản lý tài khoản & Phân quyền (`users.json` + SHA-256):**
@@ -80,16 +82,16 @@ Bạn có thể chạy trực tiếp tệp thực thi đóng gói sẵn tại [B
    ```bash
    dotnet run --project Server/Server.csproj
    ```
-   Tại màn hình **Đăng nhập Admin** (`FormAdminLogin`), khởi tạo tài khoản Admin đầu tiên (nếu `users.json` chưa có Admin) hoặc đăng nhập bằng tài khoản Admin hiện có (mật khẩu tối thiểu 9 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt). Sau khi vào **Bảng giám sát**, nhập `Server IP` (ví dụ `127.0.0.1`), `Port` (ví dụ `5000`) rồi nhấn **Start**. Tài khoản `User` mới có thể tự đăng ký qua hộp thoại đăng nhập phía Client sau khi được Server duyệt.
+   Tại màn hình **Đăng nhập Admin** (`FormAdminLogin`), khởi tạo tài khoản Admin đầu tiên (nếu `users.json` chưa có Admin) hoặc đăng nhập bằng tài khoản Admin hiện có (mật khẩu tối thiểu 9 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt). Sau khi vào **Bảng giám sát**, nhập `IP Server` (ví dụ `127.0.0.1`), `Port` (ví dụ `5000`) rồi nhấn **Start Server**. Có thể quản lý tài khoản người dùng (làm mới, khóa, mở, xóa) tại tab **QUẢN TRỊ SERVER**. Tài khoản `User` mới có thể tự đăng ký qua hộp thoại đăng nhập phía Client sau khi được Server duyệt.
 2. Khởi chạy **Client** (có thể mở nhiều cửa sổ cùng lúc):
    ```bash
    dotnet run --project Client/Client.csproj
    ```
-   Nhập đúng `Server IP`, `Port` và nhấn **Connect**. Lúc này phía Client hiển thị trạng thái chờ duyệt cùng `Client IP / Client Port` cục bộ.
-3. Trên giao diện **Server**, chọn Client trong danh sách **Chờ duyệt kết nối** và nhấn **Chấp nhận** (hoặc **Từ chối**).
+   Nhập đúng `IP Server`, `Port` và nhấn **Connect**. Lúc này phía Client hiển thị trạng thái chờ duyệt cùng `Client IP / Client Port` cục bộ.
+3. Trên giao diện **Server** (tab **BẢNG GIÁM SÁT**), chọn Client trong danh sách **CHỜ DUYỆT KẾT NỐI** và nhấn **Chấp nhận** (hoặc **Từ chối**).
 4. Khi được chấp nhận, hộp thoại **Đăng nhập / Đăng ký** sẽ mở trên Client:
    - Có thể **Đăng nhập** bằng tài khoản hiện có (`Admin` hoặc `User`), hoặc bấm **Đăng ký** để tạo tài khoản mới quyền `User`.
-5. Sau khi đăng nhập thành công, chọn lệnh trong danh sách, nhập `Tham số (Arguments)` nếu cần và nhấn **Send Command** để xem kết quả trên màn hình Terminal.
+5. Sau khi đăng nhập thành công, chọn lệnh trong danh sách, nhập `THAM SỐ (ARGUMENTS)` nếu cần và nhấn **Send Command** để xem kết quả trên màn hình **TERMINAL OUTPUT**.
 
 > Khi thử nghiệm qua mạng nội bộ, chỉ kết nối các thiết bị bạn được phép quản lý. Không cấu hình port forwarding hay phơi bày Server trực tiếp ra Internet.
 

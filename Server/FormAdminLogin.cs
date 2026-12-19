@@ -19,7 +19,7 @@ public partial class FormAdminLogin : Form
         if (isFirstSetup)
         {
             lblHeader.Text = "KHỞI TẠO TÀI KHOẢN ADMIN";
-            btnLogin.Text = "Tạo Admin & Vào hệ thống";
+            btnLogin.Text = "Tạo tài khoản";
             lblStatus.Text = "Trạng thái: Chưa có tài khoản Admin, hãy tạo mới.";
         }
     }
