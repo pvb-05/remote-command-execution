@@ -9,6 +9,12 @@ public partial class Form1 : Form
     // Cờ báo hiệu người quản trị bấm Đăng xuất để quay lại màn hình đăng nhập
     public bool LogoutRequested { get; private set; } = false;
 
+    // Bảng màu NetGate (Light Mode)
+    private static readonly Color NetGateBlue = Color.FromArgb(29, 108, 163);
+    private static readonly Color NetGateBlueHover = Color.FromArgb(37, 126, 188);
+    private static readonly Color DisabledBg = Color.FromArgb(203, 213, 225);
+    private static readonly Color DisabledFg = Color.FromArgb(100, 116, 139);
+
     // Khởi tạo giao diện Bảng giám sát Server và nạp danh sách tài khoản
     public Form1(string adminUsername = "admin")
     {
@@ -16,11 +22,24 @@ public partial class Form1 : Form
         currentAdminUsername = adminUsername;
         lblAdminSession.Text = $"Tài khoản: {adminUsername} (Quản trị viên) | Đã xác thực";
 
-        SetupButtonColor(btnStart, Color.FromArgb(34, 139, 87));
-        SetupButtonColor(btnStop, Color.FromArgb(220, 68, 55));
-        SetupButtonColor(btnApprove, Color.FromArgb(34, 139, 87));
-        SetupButtonColor(btnReject, Color.FromArgb(220, 68, 55));
-        SetupButtonColor(btnDisconnectClient, Color.FromArgb(220, 68, 55));
+        SetupButtonColor(btnStart, NetGateBlue);
+        SetupButtonColor(btnStop, NetGateBlue);
+        SetupButtonColor(btnApprove, NetGateBlue);
+        SetupButtonColor(btnReject, NetGateBlue);
+        SetupButtonColor(btnDisconnectClient, NetGateBlue);
+        SetupButtonColor(btnRefreshUsers, NetGateBlue);
+        SetupButtonColor(btnLockUser, NetGateBlue);
+        SetupButtonColor(btnUnlockUser, NetGateBlue);
+        SetupButtonColor(btnDeleteUser, NetGateBlue);
+        SetupButtonColor(btnLogout, NetGateBlue);
+
+        tabMain.SelectedIndexChanged += (s, e) =>
+        {
+            if (tabMain.SelectedTab == tabUsers)
+            {
+                RefreshUsersGrid();
+            }
+        };
 
         RefreshUsersGrid();
     }
@@ -115,15 +134,6 @@ public partial class Form1 : Form
         server?.DisconnectClient(endpoint);
     }
 
-    // Tự động làm mới bảng tài khoản khi chuyển sang tab Quản lý tài khoản
-    private void tabControlBottom_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (tabControlBottom.SelectedTab == tabUsers)
-        {
-            RefreshUsersGrid();
-        }
-    }
-
     // Làm mới danh sách tài khoản từ Authentication
     private void btnRefreshUsers_Click(object? sender, EventArgs e)
     {
@@ -145,6 +155,7 @@ public partial class Form1 : Form
         {
             server?.DisconnectUser(username);
             RefreshUsersGrid();
+            AddLog($"[Quản trị] Đã khóa tài khoản '{username}'.");
         }
         MessageBox.Show(message);
     }
@@ -163,6 +174,7 @@ public partial class Form1 : Form
         if (ok)
         {
             RefreshUsersGrid();
+            AddLog($"[Quản trị] Đã mở khóa tài khoản '{username}'.");
         }
         MessageBox.Show(message);
     }
@@ -193,6 +205,7 @@ public partial class Form1 : Form
         {
             server?.DisconnectUser(username);
             RefreshUsersGrid();
+            AddLog($"[Quản trị] Đã xóa tài khoản '{username}'.");
         }
         MessageBox.Show(message);
     }
@@ -226,13 +239,15 @@ public partial class Form1 : Form
                 dgvUsers.Rows[rowIndex].Selected = true;
             }
         }
+
+        lblUsersCount.Text = $"DANH SÁCH TÀI KHOẢN ({users.Count})";
     }
 
     // Chuyển đổi trạng thái giao diện khi Server chạy hoặc dừng
     private void SetRunningUI(bool running)
     {
         lblStatus.Text = running ? "⬤ Server đang hoạt động" : "⬤ Server chưa hoạt động";
-        lblStatus.ForeColor = running ? Color.LimeGreen : Color.DimGray;
+        lblStatus.ForeColor = running ? Color.FromArgb(22, 163, 74) : Color.FromArgb(100, 116, 139);
 
         btnStart.Enabled = !running;
         btnStop.Enabled = running;
@@ -240,7 +255,7 @@ public partial class Form1 : Form
         txtPort.Enabled = !running;
     }
 
-    // Ghi log sự kiện kèm mốc thời gian lên giao diện
+    // Ghi log sự kiện kèm mốc thời gian và tự động tô màu
     private void AddLog(string message)
     {
         if (txtLogs.InvokeRequired)
@@ -250,7 +265,47 @@ public partial class Form1 : Form
         }
 
         string time = DateTime.Now.ToString("HH:mm:ss");
-        txtLogs.AppendText($"[{time}] {message}{Environment.NewLine}");
+
+        Color logColor = Color.FromArgb(30, 41, 59);
+        if (message.Contains("Lỗi", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("Bị chặn", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("Từ chối", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("thất bại", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("Success=False", StringComparison.OrdinalIgnoreCase))
+        {
+            logColor = Color.FromArgb(220, 38, 38);
+        }
+        else if (message.Contains("Thành công", StringComparison.OrdinalIgnoreCase) ||
+                 message.Contains("đã chấp nhận", StringComparison.OrdinalIgnoreCase) ||
+                 message.Contains("hoàn tất TLS", StringComparison.OrdinalIgnoreCase) ||
+                 message.Contains("đang chạy", StringComparison.OrdinalIgnoreCase) ||
+                 message.Contains("Success=True", StringComparison.OrdinalIgnoreCase))
+        {
+            logColor = Color.FromArgb(22, 163, 74);
+        }
+        else if (message.Contains("chờ duyệt", StringComparison.OrdinalIgnoreCase) ||
+                 message.Contains("ngắt kết nối", StringComparison.OrdinalIgnoreCase) ||
+                 message.Contains("đã dừng", StringComparison.OrdinalIgnoreCase))
+        {
+            logColor = Color.FromArgb(217, 119, 6);
+        }
+
+        txtLogs.SelectionStart = txtLogs.TextLength;
+        txtLogs.SelectionLength = 0;
+        txtLogs.SelectionColor = Color.FromArgb(100, 116, 139);
+        txtLogs.AppendText($"[{time}] ");
+
+        txtLogs.SelectionStart = txtLogs.TextLength;
+        txtLogs.SelectionLength = 0;
+        txtLogs.SelectionColor = logColor;
+        txtLogs.AppendText($"{message}{Environment.NewLine}");
+        txtLogs.ScrollToCaret();
+
+        if (message.Contains("đăng ký", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("REGISTER", StringComparison.OrdinalIgnoreCase))
+        {
+            RefreshUsersGrid();
+        }
     }
 
     // Khôi phục giao diện khi Server khởi động thất bại
@@ -277,6 +332,8 @@ public partial class Form1 : Form
 
         RefreshListBox(lstPendingClients, pending);
         RefreshListBox(lstConnectedClients, connected);
+        lblPending.Text = $"CHỜ DUYỆT KẾT NỐI ({pending.Count})";
+        lblConnected.Text = $"CLIENT ONLINE ({connected.Count})";
     }
 
     // Làm mới nội dung ListBox và giữ lại mục đang chọn nếu vẫn còn
@@ -301,10 +358,11 @@ public partial class Form1 : Form
     {
         void ApplyColor()
         {
-            button.BackColor = button.Enabled ? activeColor : Color.LightGray;
-            button.ForeColor = button.Enabled ? Color.White : Color.DimGray;
+            button.BackColor = button.Enabled ? activeColor : DisabledBg;
+            button.ForeColor = button.Enabled ? Color.White : DisabledFg;
         }
 
+        button.FlatAppearance.MouseOverBackColor = NetGateBlueHover;
         ApplyColor();
         button.EnabledChanged += (s, e) => ApplyColor();
     }

@@ -11,15 +11,22 @@ public partial class Form1 : Form
     private System.Windows.Forms.Timer connectionTimer = new System.Windows.Forms.Timer();
     private int connectionGeneration = 0;
 
+    // Bảng màu NetGate (Light Mode) đồng bộ với Server
+    private static readonly Color NetGateBlue = Color.FromArgb(29, 108, 163);
+    private static readonly Color NetGateBlueHover = Color.FromArgb(37, 126, 188);
+    private static readonly Color DisabledBg = Color.FromArgb(203, 213, 225);
+    private static readonly Color DisabledFg = Color.FromArgb(100, 116, 139);
+
     // Khởi tạo giao diện Client và cấu hình lệnh mặc định
     public Form1()
     {
         InitializeComponent();
         lstCommands.SelectedIndex = 0;
 
-        SetupButtonColor(btnConnect, Color.FromArgb(34, 139, 87));
-        SetupButtonColor(btnDisconnect, Color.FromArgb(220, 68, 55));
-        SetupButtonColor(btnSend, Color.FromArgb(37, 99, 235));
+        SetupButtonColor(btnConnect, NetGateBlue);
+        SetupButtonColor(btnDisconnect, NetGateBlue);
+        SetupButtonColor(btnSend, NetGateBlue);
+        SetupButtonColor(btnClear, NetGateBlue);
 
         connectionTimer.Interval = 1000;
         connectionTimer.Tick += ConnectionTimer_Tick;
@@ -42,7 +49,7 @@ public partial class Form1 : Form
 
             btnConnect.Enabled = false;
             lblStatus.Text = "⬤ Đang kết nối và chờ Server duyệt...";
-            lblStatus.ForeColor = Color.DarkOrange;
+            lblStatus.ForeColor = Color.FromArgb(217, 119, 6);
 
             // Kết nối TCP và hiển thị IP/Port cục bộ của Client
             await Task.Run(() => client.Connect(ip, port));
@@ -65,7 +72,7 @@ public partial class Form1 : Form
 
             // Server đã chấp nhận -> cập nhật trạng thái rồi mở Form đăng nhập riêng
             lblStatus.Text = "⬤ Đã được duyệt - Chờ đăng nhập...";
-            lblStatus.ForeColor = Color.DodgerBlue;
+            lblStatus.ForeColor = NetGateBlue;
 
             using (FormLogin loginForm = new FormLogin(client))
             {
@@ -74,11 +81,11 @@ public partial class Form1 : Form
                     if (myGeneration != connectionGeneration) return;
 
                     lblStatus.Text = "⬤ Đã kết nối";
-                    lblStatus.ForeColor = Color.LimeGreen;
+                    lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
 
                     string roleText = loginForm.LoggedInRole == "Admin" ? "Quản trị viên - Admin" : "Người dùng - User";
                     lblUserSession.Text = $"Tài khoản: {loginForm.LoggedInUsername} ({roleText}) | Đã xác thực";
-                    lblUserSession.ForeColor = Color.FromArgb(22, 101, 52);
+                    lblUserSession.ForeColor = Color.FromArgb(134, 239, 172);
 
                     btnConnect.Enabled = false;
                     btnDisconnect.Enabled = true;
@@ -191,10 +198,10 @@ public partial class Form1 : Form
     {
         client.Disconnect();
         lblStatus.Text = "⬤ Chưa kết nối";
-        lblStatus.ForeColor = Color.Gray;
+        lblStatus.ForeColor = Color.FromArgb(100, 116, 139);
         lblClientEndpoint.Text = "Client IP: --- | Client Port: ---";
         lblUserSession.Text = "Tài khoản: Chưa đăng nhập";
-        lblUserSession.ForeColor = Color.DimGray;
+        lblUserSession.ForeColor = Color.FromArgb(186, 230, 253);
 
         btnConnect.Enabled = true;
         btnDisconnect.Enabled = false;
@@ -206,10 +213,11 @@ public partial class Form1 : Form
     {
         void ApplyColor()
         {
-            button.BackColor = button.Enabled ? activeColor : Color.LightGray;
-            button.ForeColor = button.Enabled ? Color.White : Color.DimGray;
+            button.BackColor = button.Enabled ? activeColor : DisabledBg;
+            button.ForeColor = button.Enabled ? Color.White : DisabledFg;
         }
 
+        button.FlatAppearance.MouseOverBackColor = NetGateBlueHover;
         ApplyColor();
         button.EnabledChanged += (s, e) => ApplyColor();
     }

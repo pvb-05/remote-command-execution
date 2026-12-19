@@ -20,6 +20,7 @@ partial class Form1
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
         pnlTopBar = new Panel();
         lblUserSession = new Label();
+        pnlConfigBar = new Panel();
         lbServerIP = new Label();
         txtServerIP = new TextBox();
         lblPort = new Label();
@@ -37,74 +38,104 @@ partial class Form1
         btnClear = new Button();
         txtResult = new RichTextBox();
         pnlTopBar.SuspendLayout();
+        pnlConfigBar.SuspendLayout();
         SuspendLayout();
 
         // pnlTopBar
-        pnlTopBar.BackColor = Color.WhiteSmoke;
+        pnlTopBar.BackColor = Color.FromArgb(20, 49, 81);
         pnlTopBar.Controls.Add(lblUserSession);
         pnlTopBar.Location = new Point(0, 0);
         pnlTopBar.Name = "pnlTopBar";
-        pnlTopBar.Size = new Size(805, 42);
+        pnlTopBar.Size = new Size(840, 54);
 
         // lblUserSession
         lblUserSession.AutoSize = true;
         lblUserSession.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-        lblUserSession.ForeColor = Color.DimGray;
-        lblUserSession.Location = new Point(20, 11);
+        lblUserSession.ForeColor = Color.FromArgb(186, 230, 253);
+        lblUserSession.Location = new Point(16, 18);
         lblUserSession.Name = "lblUserSession";
         lblUserSession.Size = new Size(210, 21);
         lblUserSession.Text = "Tài khoản: Chưa đăng nhập";
 
+        // pnlConfigBar
+        pnlConfigBar.BackColor = Color.FromArgb(240, 245, 249);
+        pnlConfigBar.Controls.Add(lblStatus);
+        pnlConfigBar.Controls.Add(btnDisconnect);
+        pnlConfigBar.Controls.Add(btnConnect);
+        pnlConfigBar.Controls.Add(txtPort);
+        pnlConfigBar.Controls.Add(lblPort);
+        pnlConfigBar.Controls.Add(txtServerIP);
+        pnlConfigBar.Controls.Add(lbServerIP);
+        pnlConfigBar.Location = new Point(0, 54);
+        pnlConfigBar.Name = "pnlConfigBar";
+        pnlConfigBar.Size = new Size(840, 48);
+
         // lbServerIP
         lbServerIP.AutoSize = true;
-        lbServerIP.Location = new Point(20, 60);
+        lbServerIP.Font = new Font("Segoe UI", 9F);
+        lbServerIP.ForeColor = Color.FromArgb(30, 41, 59);
+        lbServerIP.Location = new Point(16, 14);
         lbServerIP.Name = "lbServerIP";
-        lbServerIP.Size = new Size(66, 20);
-        lbServerIP.Text = "Server IP";
+        lbServerIP.Size = new Size(64, 20);
+        lbServerIP.Text = "IP Server";
 
         // txtServerIP
-        txtServerIP.Location = new Point(92, 57);
+        txtServerIP.BackColor = Color.White;
+        txtServerIP.BorderStyle = BorderStyle.FixedSingle;
+        txtServerIP.Font = new Font("Segoe UI", 9.5F);
+        txtServerIP.ForeColor = Color.FromArgb(15, 23, 42);
+        txtServerIP.Location = new Point(84, 11);
         txtServerIP.Name = "txtServerIP";
-        txtServerIP.Size = new Size(180, 27);
+        txtServerIP.Size = new Size(140, 29);
         txtServerIP.TabIndex = 0;
         txtServerIP.Text = "127.0.0.1";
 
         // lblPort
         lblPort.AutoSize = true;
-        lblPort.Location = new Point(290, 60);
+        lblPort.Font = new Font("Segoe UI", 9F);
+        lblPort.ForeColor = Color.FromArgb(30, 41, 59);
+        lblPort.Location = new Point(236, 14);
         lblPort.Name = "lblPort";
-        lblPort.Size = new Size(35, 20);
+        lblPort.Size = new Size(34, 20);
         lblPort.Text = "Port";
 
         // txtPort
-        txtPort.Location = new Point(332, 57);
+        txtPort.BackColor = Color.White;
+        txtPort.BorderStyle = BorderStyle.FixedSingle;
+        txtPort.Font = new Font("Segoe UI", 9.5F);
+        txtPort.ForeColor = Color.FromArgb(15, 23, 42);
+        txtPort.Location = new Point(272, 11);
         txtPort.Name = "txtPort";
-        txtPort.Size = new Size(90, 27);
+        txtPort.Size = new Size(76, 29);
         txtPort.TabIndex = 1;
         txtPort.Text = "5000";
 
         // btnConnect
-        btnConnect.BackColor = Color.FromArgb(34, 139, 87);
+        btnConnect.BackColor = Color.FromArgb(29, 108, 163);
+        btnConnect.Cursor = Cursors.Hand;
         btnConnect.FlatAppearance.BorderSize = 0;
         btnConnect.FlatStyle = FlatStyle.Flat;
+        btnConnect.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         btnConnect.ForeColor = Color.White;
-        btnConnect.Location = new Point(445, 55);
+        btnConnect.Location = new Point(362, 10);
         btnConnect.Name = "btnConnect";
-        btnConnect.Size = new Size(165, 32);
+        btnConnect.Size = new Size(104, 29);
         btnConnect.TabIndex = 2;
         btnConnect.Text = "Connect";
         btnConnect.UseVisualStyleBackColor = false;
         btnConnect.Click += btnConnect_Click;
 
         // btnDisconnect
-        btnDisconnect.BackColor = Color.FromArgb(220, 68, 55);
+        btnDisconnect.BackColor = Color.FromArgb(203, 213, 225);
+        btnDisconnect.Cursor = Cursors.Hand;
         btnDisconnect.Enabled = false;
         btnDisconnect.FlatAppearance.BorderSize = 0;
         btnDisconnect.FlatStyle = FlatStyle.Flat;
-        btnDisconnect.ForeColor = Color.White;
-        btnDisconnect.Location = new Point(620, 55);
+        btnDisconnect.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        btnDisconnect.ForeColor = Color.FromArgb(100, 116, 139);
+        btnDisconnect.Location = new Point(474, 10);
         btnDisconnect.Name = "btnDisconnect";
-        btnDisconnect.Size = new Size(165, 32);
+        btnDisconnect.Size = new Size(104, 29);
         btnDisconnect.TabIndex = 3;
         btnDisconnect.Text = "Disconnect";
         btnDisconnect.UseVisualStyleBackColor = false;
@@ -112,30 +143,38 @@ partial class Form1
 
         // lblStatus
         lblStatus.AutoSize = true;
-        lblStatus.ForeColor = Color.DimGray;
-        lblStatus.Location = new Point(20, 96);
+        lblStatus.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblStatus.ForeColor = Color.FromArgb(100, 116, 139);
+        lblStatus.Location = new Point(592, 14);
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(115, 20);
         lblStatus.Text = "⬤ Chưa kết nối";
 
         // lblClientEndpoint
         lblClientEndpoint.AutoSize = true;
-        lblClientEndpoint.ForeColor = Color.SteelBlue;
-        lblClientEndpoint.Location = new Point(445, 96);
+        lblClientEndpoint.Font = new Font("Segoe UI", 9F);
+        lblClientEndpoint.ForeColor = Color.FromArgb(29, 108, 163);
+        lblClientEndpoint.Location = new Point(268, 110);
         lblClientEndpoint.Name = "lblClientEndpoint";
-        lblClientEndpoint.Size = new Size(184, 20);
+        lblClientEndpoint.Size = new Size(195, 20);
         lblClientEndpoint.Text = "Client IP: --- | Client Port: ---";
 
         // lblCommands
         lblCommands.AutoSize = true;
-        lblCommands.Location = new Point(20, 134);
+        lblCommands.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblCommands.ForeColor = Color.FromArgb(15, 23, 42);
+        lblCommands.Location = new Point(16, 114);
         lblCommands.Name = "lblCommands";
-        lblCommands.Size = new Size(162, 20);
-        lblCommands.Text = "Danh sách lệnh (30 lệnh)";
+        lblCommands.Size = new Size(175, 20);
+        lblCommands.Text = "DANH SÁCH LỆNH (30)";
 
         // lstCommands
+        lstCommands.BackColor = Color.White;
+        lstCommands.BorderStyle = BorderStyle.FixedSingle;
+        lstCommands.Font = new Font("Segoe UI", 9.5F);
+        lstCommands.ForeColor = Color.FromArgb(15, 23, 42);
         lstCommands.FormattingEnabled = true;
-        lstCommands.ItemHeight = 20;
+        lstCommands.ItemHeight = 21;
         lstCommands.Items.AddRange(new object[]
         {
             "hostname", "whoami", "sysinfo", "ver", "uptime", "env", "pwd",
@@ -144,34 +183,42 @@ partial class Form1
             "dir", "tree", "drives", "mkdir", "rmdir", "type",
             "time", "date"
         });
-        lstCommands.Location = new Point(20, 160);
+        lstCommands.Location = new Point(16, 138);
         lstCommands.Name = "lstCommands";
-        lstCommands.Size = new Size(230, 344);
+        lstCommands.Size = new Size(236, 360);
         lstCommands.TabIndex = 4;
 
         // lblArguments
         lblArguments.AutoSize = true;
-        lblArguments.Location = new Point(20, 514);
+        lblArguments.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblArguments.ForeColor = Color.FromArgb(15, 23, 42);
+        lblArguments.Location = new Point(16, 510);
         lblArguments.Name = "lblArguments";
-        lblArguments.Size = new Size(146, 20);
-        lblArguments.Text = "Tham số (Arguments)";
+        lblArguments.Size = new Size(165, 20);
+        lblArguments.Text = "THAM SỐ (ARGUMENTS)";
 
         // txtArguments
-        txtArguments.Location = new Point(20, 540);
+        txtArguments.BackColor = Color.White;
+        txtArguments.BorderStyle = BorderStyle.FixedSingle;
+        txtArguments.Font = new Font("Segoe UI", 9.5F);
+        txtArguments.ForeColor = Color.FromArgb(15, 23, 42);
+        txtArguments.Location = new Point(16, 534);
         txtArguments.Name = "txtArguments";
         txtArguments.PlaceholderText = "Vd: 8.8.8.8 hoặc PID";
-        txtArguments.Size = new Size(230, 27);
+        txtArguments.Size = new Size(236, 29);
         txtArguments.TabIndex = 5;
 
         // btnSend
-        btnSend.BackColor = Color.FromArgb(37, 99, 235);
+        btnSend.BackColor = Color.FromArgb(203, 213, 225);
+        btnSend.Cursor = Cursors.Hand;
         btnSend.Enabled = false;
         btnSend.FlatAppearance.BorderSize = 0;
         btnSend.FlatStyle = FlatStyle.Flat;
-        btnSend.ForeColor = Color.White;
-        btnSend.Location = new Point(20, 578);
+        btnSend.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnSend.ForeColor = Color.FromArgb(100, 116, 139);
+        btnSend.Location = new Point(16, 574);
         btnSend.Name = "btnSend";
-        btnSend.Size = new Size(230, 42);
+        btnSend.Size = new Size(236, 40);
         btnSend.TabIndex = 6;
         btnSend.Text = "Send Command";
         btnSend.UseVisualStyleBackColor = false;
@@ -179,35 +226,46 @@ partial class Form1
 
         // lblResult
         lblResult.AutoSize = true;
-        lblResult.Location = new Point(270, 134);
+        lblResult.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblResult.ForeColor = Color.FromArgb(15, 23, 42);
+        lblResult.Location = new Point(268, 136);
         lblResult.Name = "lblResult";
-        lblResult.Size = new Size(115, 20);
-        lblResult.Text = "Terminal Output";
+        lblResult.Size = new Size(135, 20);
+        lblResult.Text = "TERMINAL OUTPUT";
 
         // btnClear
-        btnClear.Location = new Point(675, 128);
+        btnClear.BackColor = Color.FromArgb(29, 108, 163);
+        btnClear.Cursor = Cursors.Hand;
+        btnClear.FlatAppearance.BorderSize = 0;
+        btnClear.FlatStyle = FlatStyle.Flat;
+        btnClear.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        btnClear.ForeColor = Color.White;
+        btnClear.Location = new Point(712, 129);
         btnClear.Name = "btnClear";
-        btnClear.Size = new Size(110, 28);
+        btnClear.Size = new Size(112, 27);
         btnClear.TabIndex = 8;
         btnClear.Text = "Xóa màn hình";
-        btnClear.UseVisualStyleBackColor = true;
+        btnClear.UseVisualStyleBackColor = false;
         btnClear.Click += btnClear_Click;
 
         // txtResult
-        txtResult.BackColor = Color.Black;
+        txtResult.BackColor = Color.FromArgb(15, 23, 42);
+        txtResult.BorderStyle = BorderStyle.FixedSingle;
         txtResult.Font = new Font("Consolas", 10F);
-        txtResult.ForeColor = Color.Lime;
-        txtResult.Location = new Point(270, 160);
+        txtResult.ForeColor = Color.FromArgb(134, 239, 172);
+        txtResult.Location = new Point(268, 160);
         txtResult.Name = "txtResult";
         txtResult.ReadOnly = true;
-        txtResult.Size = new Size(515, 460);
+        txtResult.Size = new Size(556, 454);
         txtResult.TabIndex = 7;
         txtResult.Text = "";
 
         // Form1
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(805, 640);
+        BackColor = Color.White;
+        ClientSize = new Size(840, 632);
+        Controls.Add(pnlConfigBar);
         Controls.Add(pnlTopBar);
         Controls.Add(txtResult);
         Controls.Add(btnClear);
@@ -218,21 +276,17 @@ partial class Form1
         Controls.Add(lstCommands);
         Controls.Add(lblCommands);
         Controls.Add(lblClientEndpoint);
-        Controls.Add(lblStatus);
-        Controls.Add(btnDisconnect);
-        Controls.Add(btnConnect);
-        Controls.Add(txtPort);
-        Controls.Add(lblPort);
-        Controls.Add(txtServerIP);
-        Controls.Add(lbServerIP);
+        ForeColor = Color.FromArgb(15, 23, 42);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         Icon = (Icon)resources.GetObject("$this.Icon");
         MaximizeBox = false;
         Name = "Form1";
         StartPosition = FormStartPosition.CenterScreen;
-        Text = "Remote Command Client - Trạm điều khiển";
+        Text = "Remote Command Client | Trạm điều khiển";
         pnlTopBar.ResumeLayout(false);
         pnlTopBar.PerformLayout();
+        pnlConfigBar.ResumeLayout(false);
+        pnlConfigBar.PerformLayout();
         ResumeLayout(false);
         PerformLayout();
     }
@@ -241,6 +295,7 @@ partial class Form1
 
     private Panel pnlTopBar;
     private Label lblUserSession;
+    private Panel pnlConfigBar;
     private Label lbServerIP;
     private TextBox txtServerIP;
     private Label lblPort;
