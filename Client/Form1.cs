@@ -22,6 +22,7 @@ public partial class Form1 : Form
     {
         InitializeComponent();
         lstCommands.SelectedIndex = 0;
+        txtCommand.Text = lstCommands.SelectedItem?.ToString() ?? "";
 
         SetupButtonColor(btnConnect, NetGateBlue);
         SetupButtonColor(btnDisconnect, NetGateBlue);
@@ -124,18 +125,28 @@ public partial class Form1 : Form
         ResetDisconnectedUI();
     }
 
-    // Gửi lệnh đã chọn kèm tham số tới Server và hiển thị lên Terminal
+    // Tự động điền tên lệnh vào ô nhập khi chọn từ danh sách
+    private void lstCommands_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (lstCommands.SelectedItem != null)
+        {
+            txtCommand.Text = lstCommands.SelectedItem.ToString()!;
+        }
+    }
+
+    // Gửi lệnh đã nhập/chọn kèm tham số tới Server và hiển thị lên Terminal
     private async void btnSend_Click(object sender, EventArgs e)
     {
         try
         {
-            if (lstCommands.SelectedItem == null)
+            string command = txtCommand.Text.Trim();
+            if (string.IsNullOrEmpty(command))
             {
-                MessageBox.Show("Vui lòng chọn một lệnh trong danh sách!");
+                MessageBox.Show("Vui lòng chọn hoặc nhập tên lệnh!");
+                txtCommand.Focus();
                 return;
             }
 
-            string command = lstCommands.SelectedItem.ToString()!;
             string arguments = txtArguments.Text.Trim();
 
             btnSend.Enabled = false;

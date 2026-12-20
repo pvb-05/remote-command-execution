@@ -44,9 +44,9 @@ partial class FormAdminLogin
         lblUsername.AutoSize = true;
         lblUsername.Location = new Point(24, 62);
         lblUsername.Name = "lblUsername";
-        lblUsername.Size = new Size(187, 20);
+        lblUsername.Size = new Size(75, 20);
         lblUsername.TabIndex = 6;
-        lblUsername.Text = "Tên đăng nhập (Username)";
+        lblUsername.Text = "Username";
         // 
         // txtUsername
         // 
@@ -60,9 +60,9 @@ partial class FormAdminLogin
         lblPassword.AutoSize = true;
         lblPassword.Location = new Point(24, 124);
         lblPassword.Name = "lblPassword";
-        lblPassword.Size = new Size(145, 20);
+        lblPassword.Size = new Size(70, 20);
         lblPassword.TabIndex = 5;
-        lblPassword.Text = "Mật khẩu (Password)";
+        lblPassword.Text = "Password";
         // 
         // txtPassword
         // 
